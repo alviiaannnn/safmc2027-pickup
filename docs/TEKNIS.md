@@ -16,7 +16,7 @@ Pengemudi di simulasi dan di drone adalah **berkas yang sama**.
 
 **Urutan satu pickup:**
 
-1. **Rencanakan.** Program menghitung apakah langsung maju akan berakhir lurus. Bila tidak, ia membandingkan sampai 40 jalur: mundur sedikit atau tidak, putar, jalan ke titik di depan clip, luruskan arah, lalu maju. Jalur yang menyenggol payload mana pun dibuang, lalu yang tercepat dipakai.
+1. **Rencanakan.** Program menghitung apakah langsung maju akan berakhir lurus, dengan batas yang lebih ketat daripada di gerbang (langkah 3). Bila tidak, ia membandingkan sampai 40 jalur: mundur sedikit atau tidak, putar, jalan ke titik di depan clip, luruskan arah, lalu maju. Jalur yang menyenggol payload mana pun dibuang, lalu yang tercepat dipakai.
 2. **Ambil posisi.** Payload boleh keluar dari gambar. Posisinya tetap diikuti dari gerak lantai.
 3. **Gerbang.** Tepat sebelum clip hilang di bawah kamera, program memperkirakan posisi saat menyentuh. Ia hanya mendorong bila perkiraannya meleset kurang dari 10 mm dan 18°. Bila tidak, ia mengambil posisi lagi tanpa menyentuh.
 4. **Dorong** sekitar 17 cm tanpa melihat clip.
@@ -28,52 +28,54 @@ Roda berhenti sendiri bila gambar hilang atau membeku, halaman web ditutup, clip
 
 Semua ini hasil simulasi, rekaman, dan uji meja, **bukan janji hasil di lapangan**. Kekuatan magnet, massa payload, dan gesekan lantai masih anggapan.
 
-**Pengemudi**, 400 misi acak per baris (`sim.py uji`). "Sekali jalan" berarti menempel di sentuhan pertama tanpa mengulang:
+**Pengemudi**, 300 misi acak per baris (`sim.py uji`). "Sekali jalan" berarti menempel di sentuhan pertama tanpa mengulang:
 
 | Kondisi | Sekali jalan | Berhasil | Menyenggol payload | Waktu tengah | 90% selesai dalam |
 |---|---|---|---|---|---|
-| Dasar (payload acak) | 99% | 100% | 0% | 8,4 s | 10,7 s |
-| Beanbag | 100% | 100% | 0% | 8,6 s | 10,8 s |
-| Bola | 98% | 100% | 0% | 8,8 s | 11,3 s |
-| Kubus | 100% | 100% | 0% | 8,2 s | 10,5 s |
+| Dasar (payload acak) | 99% | 100% | 0% | 8,5 s | 10,7 s |
+| Beanbag | 100% | 100% | 0% | 8,6 s | 10,9 s |
+| Bola | 99% | 100% | 0% | 8,8 s | 11,2 s |
+| Kubus | 100% | 100% | 0% | 8,3 s | 10,5 s |
 | **Payload di pojok gambar** | 100% | 100% | 0% | 8,9 s | 11,4 s |
-| **Payload di pojok, drone sudah dekat** | 96% | 100% | 2% | 8,7 s | 12,4 s |
-| Dua payload berturut-turut | 95% | 100% | 2% | 8,8 s | 12,9 s |
-| Payload lebih miring (sebaran 15°) | 98% | 100% | 0% | 8,6 s | 11,0 s |
-| Mendarat meleset 25 cm | 98% | 100% | 1% | 8,6 s | 11,1 s |
-| Beanbag, sudut terbaca 3x lebih goyang | 98% | 100% | 0% | 8,7 s | 11,6 s |
-| Batas magnet 3/4 dari hitungan | 98% | 100% | 0% | 8,5 s | 10,8 s |
-| Batas magnet separuh hitungan | 89% | 98% | 0% | 8,6 s | 12,9 s |
-| Lantai polos, 80% gerak lantai tidak terbaca | 95% | 99% | 0% | 8,5 s | 11,0 s |
-| Roda hanya bisa nyala/mati | 90% | 96% | 0% | 8,9 s | 12,7 s |
-| ELRS mode Hybrid (kanal hanya 7 tingkat) | 99% | 100% | 0% | 8,5 s | 10,5 s |
-| Keterlambatan 0,4–0,6 s | 99% | 100% | 0% | 9,1 s | 11,2 s |
-| Roda separuh lebih lambat | 97% | 98% | 0% | 13,0 s | 20,5 s |
-| Roda 2x lebih cepat | 99% | 100% | 0% | 8,1 s | 9,2 s |
-| Roda belum dikalibrasi | 96% | 98% | 0% | 8,3 s | 12,2 s |
-| Drone lama (`rekaman`) | 100% | 100% | 0% | 8,4 s | 10,6 s |
+| **Payload di pojok, drone sudah dekat** | 98% | 100% | 2% | 9,0 s | 11,8 s |
+| Dua payload berturut-turut | 99% | 100% | 1% | 9,1 s | 12,4 s |
+| Payload lebih miring (sebaran 15°) | 100% | 100% | 0% | 8,7 s | 11,2 s |
+| Mendarat meleset 25 cm | 99% | 100% | 1% | 8,8 s | 11,3 s |
+| Beanbag, sudut terbaca 3x lebih goyang | 99% | 100% | 0% | 8,8 s | 11,7 s |
+| Batas magnet 3/4 dari hitungan | 97% | 100% | 0% | 8,5 s | 10,9 s |
+| Batas magnet separuh hitungan | 89% | 97% | 0% | 8,6 s | 12,9 s |
+| Lantai polos, 80% gerak lantai tidak terbaca | 95% | 99% | 0% | 8,5 s | 11,5 s |
+| Roda hanya bisa nyala/mati | 90% | 95% | 0% | 8,9 s | 13,8 s |
+| ELRS mode Hybrid (kanal hanya 7 tingkat) | 99% | 100% | 0% | 8,7 s | 10,6 s |
+| Keterlambatan 0,4–0,6 s | 99% | 100% | 0% | 9,2 s | 11,4 s |
+| Roda separuh lebih lambat | 99% | 100% | 0% | 13,5 s | 22,2 s |
+| Roda 2x lebih cepat | 99% | 100% | 0% | 8,1 s | 9,4 s |
+| Roda belum dikalibrasi | 97% | 98% | 0% | 8,4 s | 12,4 s |
+| Drone lama (`rekaman`) | 100% | 100% | 0% | 8,5 s | 10,7 s |
 
-Baris roda lambat, roda cepat, dan keterlambatan dihitung sesudah kalibrasi roda. Drone hampir tidak pernah mundur lebih jauh dari tempat mendaratnya: 90% di bawah 2 mm, paling jauh 23 cm untuk payload di pojok.
+Baris roda lambat, roda cepat, dan keterlambatan dihitung sesudah kalibrasi roda. Saat mengambil satu payload, drone hampir tidak pernah mundur melewati tempat mendaratnya: 90% di bawah 2 mm, paling jauh 23 cm untuk payload di pojok.
 
-**Lewat gambar dan program misi yang sebenarnya** (`sim.py mata 4`), termasuk kalibrasi roda lebih dulu, 8 pickup per baris:
+**Lewat gambar dan program misi yang sebenarnya** (`sim.py mata 6`), termasuk kalibrasi roda lebih dulu, 12 pickup per baris:
 
 | Payload | Sekali jalan | Berhasil | Menyenggol payload | Waktu tengah | 90% selesai dalam |
 |---|---|---|---|---|---|
-| Kubus | 100% | 100% | 0% | 9,4 s | 18,2 s |
-| Bola | 100% | 100% | 0% | 10,4 s | 15,8 s |
-| Beanbag | 100% | 100% | 0% | 9,2 s | 11,4 s |
-| Kubus di pojok | 100% | 100% | 0% | 9,3 s | 12,7 s |
-| Bola di pojok | 100% | 100% | 0% | 10,7 s | 15,9 s |
-| Beanbag di pojok | 88% | 100% | 0% | 8,9 s | 13,2 s |
+| Kubus | 100% | 100% | 0% | 8,2 s | 11,6 s |
+| Bola | 100% | 100% | 0% | 9,9 s | 14,0 s |
+| Beanbag | 100% | 100% | 0% | 9,0 s | 10,2 s |
+| Kubus di pojok | 100% | 100% | 0% | 8,5 s | 12,7 s |
+| Bola di pojok | 100% | 100% | 0% | 10,0 s | 14,5 s |
+| Beanbag di pojok | 100% | 100% | 0% | 9,0 s | 9,7 s |
 
-**Kecepatan gambar**, 24 pickup per baris, separuhnya payload di pojok. Di bawah 15 gambar per detik drone mulai berayun kiri-kanan, jadi usahakan 15 atau lebih:
+**Kecepatan gambar**, 24 pickup per baris, separuhnya payload di pojok, juga lewat gambar dan sesudah kalibrasi roda. Makin jarang gambarnya, waktunya sedikit lebih lama:
 
-| Gambar per detik | Sekali jalan | Berhasil |
-|---|---|---|
-| 15 | 92% | 100% |
-| 12 | 88% | 92% |
-| 10 | 83% | 92% |
-| 8 | 88% | 92% |
+| Gambar per detik | Sekali jalan | Berhasil | Menyenggol payload | Waktu tengah |
+|---|---|---|---|---|
+| 18 | 100% | 100% | 0% | 9,7 s |
+| 15 | 100% | 100% | 0% | 9,9 s |
+| 12 | 100% | 100% | 0% | 10,8 s |
+| 10 | 92% | 100% | 0% | 10,3 s |
+
+Untuk misi tetap usahakan 15 atau lebih, supaya masih ada sisa bila komputernya tersendat.
 
 **Detektor**, 1.123 gambar yang tidak dipakai melatih (ruangan dan mat yang sama):
 
@@ -92,6 +94,7 @@ Yang terlewat kebanyakan clip yang terlihat sangat miring. Kotak yang salah hamp
 | Yang diuji | Hasil |
 |---|---|
 | Halaman web dari awal sampai dua payload, di laptop dan di Jetson | Lulus |
+| Misi penuh lewat perintah suara (hasil pengenal disuntikkan), 12 misi dua beanbag | 12 dari 12 warna dan bay-nya benar. Tujuh kali pilot perlu mengarahkan drone lalu mengulang perintah |
 | Batal, halaman ditutup saat bergerak, permintaan yang salah | Roda netral, lulus |
 | Gambar kamera membeku saat roda bergerak | Roda netral dalam 0,3 s |
 | Rekaman kamera drone di Jetson | 26–30 gambar per detik |
@@ -162,7 +165,7 @@ Jalankan dari folder ini dengan Python yang dipasang `pasang.bat`: `.venv\Script
 
 | Perintah | Gunanya |
 |---|---|
-| `python sim.py cek` | Cek cepat, sekitar 15 detik. Jalankan sesudah mengubah program |
+| `python sim.py cek` | Cek cepat, beberapa detik. Jalankan sesudah mengubah program |
 | `python cek_alur.py beanbag` | Cek halaman web, keamanan, dan suara, sekitar 1,5 menit. Perlu contoh suara pilot |
 | `python sim.py uji` | Tabel 20 kondisi di atas |
 | `python sim.py mata 4` | Uji lewat gambar. Lama, sebaiknya di Jetson |
@@ -177,7 +180,7 @@ Jalankan dari folder ini dengan Python yang dipasang `pasang.bat`: `.venv\Script
 3. Simpan yang terbaik, buat 28 set baru yang mirip, coba pada 60 misi lain. Ulangi sampai waktunya habis.
 4. Pilih pemenang dari 300 misi baru.
 
-Posisi mendarat, arah payload, kecepatan dan selisih roda, selip, keterlambatan video, kesalahan kamera, kuat magnet, dan gesekan lantai diacak tiap misi, supaya angkanya tetap cocok walau drone asli sedikit berbeda.
+Posisi mendarat, arah payload, kecepatan dan selisih roda, selip, keterlambatan video, kesalahan kamera, kuat magnet, dan gesekan lantai diacak tiap misi, supaya angkanya tetap cocok walau drone asli sedikit berbeda. `proses_belajar.html` memperlihatkan prosesnya dari nol.
 
 Melatih ulang detektor (`detector.py latih`) butuh PyTorch dan gambar berlabel, yang tidak ada di sini karena memuat orang.
 

@@ -3,7 +3,12 @@ rem Pasang semua yang dibutuhkan di Windows 10/11 64-bit. Cukup klik dua kali, s
 chcp 65001 >nul
 cd /d "%~dp0"
 title Pasang pickup payload
+set KODE=1
 echo.
+if not exist requirements.txt (
+  echo  GAGAL: ekstrak dulu berkas ZIP-nya, lalu jalankan pasang.bat dari folder hasil ekstrak.
+  goto selesai
+)
 echo  [1/4] Mencari Python 3.11
 call :cari
 if not defined PY (
@@ -20,10 +25,12 @@ echo  [2/4] Menyiapkan folder .venv
 if not exist .venv\Scripts\python.exe %PY% -m venv .venv || goto gagal
 echo  [3/4] Mengunduh paket, sekitar 60 MB. Bisa lama bila internetnya lambat
 .venv\Scripts\python -m pip install --disable-pip-version-check --timeout 60 --retries 10 -r requirements.txt || goto gagal
+echo ok> .venv\terpasang
 echo  [4/4] Memeriksa program dan kecepatan komputer, sekitar 30 detik
 .venv\Scripts\python -X utf8 mulai.py cek || goto gagal
 echo.
 echo  SELESAI. Berikutnya klik dua kali jalankan.bat
+set KODE=0
 goto selesai
 
 :gagal
@@ -32,7 +39,7 @@ echo  GAGAL di langkah terakhir di atas. Periksa internet, lalu jalankan pasang.
 :selesai
 echo.
 if not "%1"=="diam" pause
-exit /b
+exit /b %KODE%
 
 :cari
 set PY=

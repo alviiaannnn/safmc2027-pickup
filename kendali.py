@@ -113,12 +113,12 @@ class Kendali:
     # ---------------------------------------------------------------- jalur ke depan clip
     def _pra(s, X, Y, A, L): d = s.dinding + L; y = s.bay[s.sisi]; c, n = math.cos(A), math.sin(A); return X - d * c + y * n, Y - d * n - y * c      # tempat poros roda saat drone lurus L mm di depan clip, di kerangka badan sekarang
 
-    def _langsung(s, X, Y, A):
-        """Bila langsung maju dari sini: (menempel lurus?, detik sampai menyentuh, pose yang dilewati)."""
+    def _langsung(s, X, Y, A, k=1.):
+        """Bila langsung maju dari sini: (menempel lurus?, detik sampai menyentuh, pose yang dilewati). k mengecilkan batas lurusnya."""
         x = y = a = T = 0.; P = []; g = s.r["poros_ke_kamera_mm"] + s.k["batas_dekat_mm"]; b = s.bay[s.sisi]
         while T < 14:
             dx, dy = X - x, Y - y; c, n = math.cos(a), math.sin(a); X2, Y2, A2 = c * dx + n * dy, -n * dx + c * dy, lingkar(A - a)
-            if X2 < s.dinding + 4: return abs(Y2 - b) < s.q["gy"] and abs(A2) < math.radians(s.q["ga"]), T, P
+            if X2 < s.dinding + 4: return abs(Y2 - b) < k * s.q["gy"] and abs(A2) < k * math.radians(s.q["ga"]), T, P
             v, w = s._kemudi(X2, Y2, A2, 0., X2 < g); w = jepit(w * (s.q["kb"] if X2 < g else 1.), -1., 1.); v, w = jepit(v, abs(w) - 1., 1. - abs(w)) * s.r["maju_mm_s"], w * s.wm
             x += v * .05 * c; y += v * .05 * n; a += w * .05; T += .05; P.append((x, y, a))
         return False, 99., P
@@ -126,7 +126,8 @@ class Kendali:
     def _rencana(s, X, Y, A, terpaksa=False):
         """Pilih jalur tercepat yang tidak menyenggol payload mana pun. None = langsung maju. Selain itu [tahap, X akhir mundur lurus, arah jalan, L]:
         mundur lurus -> putar dan jalan ke L mm di depan clip -> luruskan arah -> maju. Target boleh keluar dari pandangan; posisinya diikuti dari gerak lantai."""
-        v, vm, w = s.v0 * s.r["maju_mm_s"], s.vm * s.r["maju_mm_s"], .85 * s.wm; ok, T, P = s._langsung(X, Y, A); H = [(X, Y, A)] + s.lain; best = (T, None) if ok and not terpaksa and _longgar(P[::3], s.lain) > 5 else (1e9, None); cad = (-1e9, None)
+        # .6: dari jauh batasnya lebih ketat daripada di gerbang. Yang pas-pasan sering baru ditolak di depan payload, lalu harus mundur dan payload tersenggol
+        v, vm, w = s.v0 * s.r["maju_mm_s"], s.vm * s.r["maju_mm_s"], .85 * s.wm; ok, T, P = s._langsung(X, Y, A, .6); H = [(X, Y, A)] + s.lain; best = (T, None) if ok and not terpaksa and _longgar(P[::3], s.lain) > 5 else (1e9, None); cad = (-1e9, None)
         for b in (0., 70., 140., 210.):
             for L in (s.q["lurus_mm"] + e for e in (0., 50., 110., 180., 260.)):
                 px, py = s._pra(X + b, Y, A, L)

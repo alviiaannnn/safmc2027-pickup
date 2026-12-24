@@ -2,7 +2,7 @@
 
   py -3.11 pickup.py --sim                    coba seluruh alur tanpa alat (drone, kamera, payload tiruan)
   py -3.11 pickup.py --video rekaman.mp4      kotak pada rekaman, roda tidak dikirim
-  python3 pickup.py --kamera 0 --serial /dev/ttyACM0      misi, dijalankan di Jetson lewat `ssh -L 8080:127.0.0.1:8080 ...` (PLAN.md bagian 2)
+  python3 pickup.py --kamera 0 --serial /dev/ttyACM0      misi, dijalankan di Jetson lewat `ssh -L 8080:127.0.0.1:8080 ...` (sama dengan jalankan.bat nomor 3)
 
 Lalu buka http://127.0.0.1:8080 di browser laptop. Dengan #suara di belakang alamat, mikrofon langsung nyala.
 Perintah suara pilot (suara.py): "kiri merah kanan hijau" = payload merah ke bay kiri dulu, lalu yang hijau ke bay kanan.

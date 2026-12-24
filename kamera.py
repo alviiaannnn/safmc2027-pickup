@@ -79,7 +79,7 @@ class Odometri:
             cv2.fillConvexPoly(m, cv2.convexHull(np.round(s.k.piksel(np.c_[x + c * q[:, 0] - n * q[:, 1], y + n * q[:, 0] + c * q[:, 1], q[:, 2]]) / 2).astype(np.int32)), 0)
         a = cv2.goodFeaturesToTrack(p, 220, .004, 6, mask=m)
         if a is None or len(a) < 12: return None
-        lk = dict(winSize=(17, 17), maxLevel=3); b, ok, _ = cv2.calcOpticalFlowPyrLK(p, g, a, None, **lk); c, ok2, _ = cv2.calcOpticalFlowPyrLK(g, p, b, None, **lk); k = (ok[:, 0] == 1) & (ok2[:, 0] == 1) & (np.abs(c - a).max((1, 2)) < .4)
+        lk = dict(winSize=(17, 17), maxLevel=4); b, ok, _ = cv2.calcOpticalFlowPyrLK(p, g, a, None, **lk); c, ok2, _ = cv2.calcOpticalFlowPyrLK(g, p, b, None, **lk); k = (ok[:, 0] == 1) & (ok2[:, 0] == 1) & (np.abs(c - a).max((1, 2)) < .4)
         A, B = s.k.datar(a[k, 0] * 2.), s.k.datar(b[k, 0] * 2.); k = (np.hypot(*A.T) < 900) & (np.hypot(*B.T) < 900); A, B = A[k], B[k]
         if len(A) < 12: return None
         M, inl = cv2.estimateAffinePartial2D(A, B, ransacReprojThreshold=1.6, maxIters=500, confidence=.995)

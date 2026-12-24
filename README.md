@@ -2,9 +2,9 @@
 
 Drone mendarat di mat, lalu rodanya dikemudikan program sampai clip payload menempel di magnet. Pilot tetap memegang kendali: ia memilih payload lewat klik atau suara, dan bisa mengambil alih kapan saja.
 
-[![Video tutorial](docs/sampul.jpg)](docs/tutorial.mp4)
+[![Video tutorial](docs/sampul.jpg)](https://github.com/alviiaannnn/safmc2027-pickup/raw/main/docs/tutorial.mp4)
 
-**Video tutorial:** [docs/tutorial.mp4](docs/tutorial.mp4) · **Setup lengkap dari drone ke sistem:** [docs/SETUP.md](docs/SETUP.md) · **Catatan teknis dan hasil uji:** [docs/TEKNIS.md](docs/TEKNIS.md)
+**Video tutorial, 2,5 menit:** [unduh](https://github.com/alviiaannnn/safmc2027-pickup/raw/main/docs/tutorial.mp4), atau buka `docs/tutorial.mp4` di folder ini · **Setup lengkap dari drone ke sistem:** [docs/SETUP.md](docs/SETUP.md) · **Catatan teknis dan hasil uji:** [docs/TEKNIS.md](docs/TEKNIS.md)
 
 > **Status:** lulus di simulasi, di rekaman kamera drone, dan di Jetson. **Belum pernah dicoba di drone asli.** Uji pertama selalu dengan **baling-baling dilepas**.
 
@@ -78,6 +78,6 @@ Ikuti [docs/SETUP.md](docs/SETUP.md) dari awal sampai akhir untuk pertama kali. 
 | `suara.py` | Perintah suara pilot |
 | `sim.py`, `kontak.py` | Simulasi, latihan, dan uji |
 | `esp32_ppm/` | Program ESP32-C6, sumber dan yang siap diunggah |
-| `simulasi_dari_atas.html` | Contoh pickup dilihat dari atas, buka di browser |
+| `simulasi_dari_atas.html`, `proses_belajar.html` | Contoh pickup dilihat dari atas, dan cara simulasi melatih geraknya. Buka di browser |
 
 Rekaman kamera, gambar latihan, dan contoh suara pilot **tidak ada di sini** karena memuat orang. Jangan menambahkannya ke repository ini. Hasil kalibrasi tersimpan di `config.json` di komputer masing-masing; jangan ikut di-commit.

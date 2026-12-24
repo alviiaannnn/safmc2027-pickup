@@ -105,7 +105,7 @@ for (const b of document.querySelectorAll("[data-kal]")) b.onclick = () => {
 let mik = null, ac, antre = Promise.resolve()                                  // mikrofon: dikirim ke suara.py tiap 0,25 detik
 $("mik").onclick = async () => {
   if (mik) { mik.getTracks().forEach(t => t.stop()); ac.close(); mik = null }
-  else if (!navigator.mediaDevices) alert("Browser hanya mengizinkan mikrofon di http://127.0.0.1:8080. Untuk Jetson, jalankan lewat perintah di PLAN.md bagian 2.")
+  else if (!navigator.mediaDevices) alert("Browser hanya mengizinkan mikrofon di http://127.0.0.1:8080. Untuk Jetson, buka lewat jalankan.bat nomor 3.")
   else try {
     mik = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false}})
     ac = new AudioContext({sampleRate: 16000})

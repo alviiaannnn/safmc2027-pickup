@@ -72,7 +72,7 @@ def kirim_jetson():
     b = io.BytesIO()
     with tarfile.open(fileobj=b, mode="w") as t: [t.add(f, f.replace("\\", "/")) for g in KIRIM for f in glob.glob(g)]; t.add("config.json", "config.bawaan.json")
     print(f"Mengirim ke {JETSON}. Bila diminta, ketik kata sandi Jetson.")
-    r = subprocess.run(["ssh", JETSON, f"mkdir -p {DI_JETSON} && cd {DI_JETSON} && tar -xf - && ([ -e config.json ] && echo 'Hasil kalibrasi di Jetson tidak diubah.' || cp config.bawaan.json config.json); python3 -c 'import cv2, numpy, serial' && echo 'Program di Jetson siap.' || echo 'Paket Python di Jetson belum lengkap: butuh cv2, numpy, dan serial.'"], input=b.getvalue()); print("Terkirim." if r.returncode == 0 else "Gagal terkirim. Cek kabel USB-C dan Jetson sudah menyala.")
+    r = subprocess.run(["ssh", JETSON, f"mkdir -p {DI_JETSON} && cd {DI_JETSON} && tar --warning=no-timestamp -xf - && ([ -e config.json ] && echo 'Hasil kalibrasi di Jetson tidak diubah.' || cp config.bawaan.json config.json); python3 -c 'import cv2, numpy, serial' && echo 'Program di Jetson siap.' || echo 'Paket Python di Jetson belum lengkap: butuh cv2, numpy, dan serial.'"], input=b.getvalue()); print("Terkirim." if r.returncode == 0 else "Gagal terkirim. Cek kabel USB-C dan Jetson sudah menyala.")
 
 
 def unggah_esp32():

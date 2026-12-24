@@ -1,0 +1,83 @@
+# Pickup payload semi-otonom, SAFMC 2027
+
+Drone mendarat di mat, lalu rodanya dikemudikan program sampai clip payload menempel di magnet. Pilot tetap memegang kendali: ia memilih payload lewat klik atau suara, dan bisa mengambil alih kapan saja.
+
+[![Video tutorial](docs/sampul.jpg)](docs/tutorial.mp4)
+
+**Video tutorial:** [docs/tutorial.mp4](docs/tutorial.mp4) · **Setup lengkap dari drone ke sistem:** [docs/SETUP.md](docs/SETUP.md) · **Catatan teknis dan hasil uji:** [docs/TEKNIS.md](docs/TEKNIS.md)
+
+> **Status:** lulus di simulasi, di rekaman kamera drone, dan di Jetson. **Belum pernah dicoba di drone asli.** Uji pertama selalu dengan **baling-baling dilepas**.
+
+## Pasang di laptop Windows
+
+Cukup sekali per laptop, sekitar 5 menit; lebih lama bila internetnya lambat (unduhannya 60 MB). Butuh Windows 10 atau 11 64-bit.
+
+1. Klik tombol hijau **Code → Download ZIP** di halaman ini, lalu ekstrak.
+2. Klik dua kali **`pasang.bat`**. Python dan semua paketnya dipasang sendiri. Bila Windows bertanya, pilih *More info → Run anyway*.
+3. Klik dua kali **`jalankan.bat`**, lalu pilih nomor di menu.
+
+| Menu | Gunanya |
+|---|---|
+| 1 Simulasi | Mencoba semuanya tanpa alat. **Mulai dari sini** |
+| 2 Misi di komputer ini | Hawkeye Box dan ESP32 dicolok ke laptop |
+| 3 Misi di Jetson | Hawkeye Box dan ESP32 dicolok ke Jetson, laptop hanya menampilkan halaman |
+| 4 Kirim program ke Jetson | Sesudah memasang atau memperbarui |
+| 5 Unggah program ESP32 | Sekali per papan, tidak perlu Arduino IDE |
+| 6 Ganti ukuran drone | Drone baru atau drone lama |
+| 7 Periksa pemasangan | Mengecek program dan kecepatan laptop |
+
+Laptop untuk misi: minimal setara Intel Core i3 generasi 11 dengan RAM 8 GB, dan program lain ditutup. Menu 7 memberi tahu bila laptopnya terlalu lambat. Simulasi jalan di laptop apa pun.
+
+## Memakainya
+
+1. Pilih menu 1. Halaman web terbuka sendiri.
+2. **Klik kotak** pada payload, atau tekan nomornya. Drone bergerak sendiri sampai payload menempel.
+3. **Batal** kapan saja dengan tombol Batal, Esc, atau Spasi.
+4. Sesudah payload dijatuhkan, klik tombol bay supaya kembali "kosong".
+
+**Lewat suara** (Chrome atau Edge): klik "Mikrofon", lalu ucapkan "kiri merah kanan hijau". Artinya beanbag merah diambil dulu ke bay kiri, lalu yang hijau ke bay kanan. Suara pilot harus direkam dulu: "Kalibrasi dan suara" → "Rekam contoh suara". Suara orang lain ditolak.
+
+## Misi di lab
+
+Ikuti [docs/SETUP.md](docs/SETUP.md) dari awal sampai akhir untuk pertama kali. Sesudah itu, tiap kali mulai:
+
+1. Baling-baling dilepas, drone disarm, sakelar trainer mati.
+2. Colokkan Hawkeye Box dan ESP32, nyalakan radio dan drone.
+3. `jalankan.bat` → 2 (atau 3 untuk Jetson).
+4. Di halaman harus tertulis **ESP32 aktif** atau **netral**, dan videonya bergerak.
+5. Nyalakan sakelar trainer, lalu pilih payload.
+
+## Keselamatan
+
+- **Baling-baling dilepas** untuk semua uji roda.
+- Sakelar trainer dimatikan = pilot langsung memegang kendali.
+- Program menghentikan roda bila video hilang atau membeku, halaman ditutup, atau clip hilang.
+- Throttle, arm, dan kill switch tidak pernah disentuh program.
+
+## Bila bermasalah
+
+| Gejala | Coba ini |
+|---|---|
+| `pasang.bat` gagal di langkah 1 | Pasang Python 3.11 64-bit dari python.org, lalu ulangi |
+| "Video tidak masuk" | Cek Hawkeye Box di aplikasi Kamera Windows, tutup aplikasinya, lalu ulangi |
+| "ESP32 tidak tersambung" | Pakai kabel USB data. Unggah programnya lewat menu 5 |
+| TR1 dan TR2 di radio kosong | Trainer mode harus *Master/Jack*. Lihat gambar kabel di SETUP.md |
+| Roda tidak bergerak | Sakelar trainer menyala? Drone disarm? |
+| Roda berputar terbalik | Tukar dua kabel motornya, atau balik arah kanalnya di radio |
+| "Gambar terlalu jarang" saat kalibrasi | Tutup program lain, lalu ulangi |
+| Suara pilot sering ditolak | Pakai headset dekat mulut, dan rekam contoh dengan headset itu |
+
+## Isi folder
+
+| Berkas | Isi |
+|---|---|
+| `pasang.bat`, `jalankan.bat`, `mulai.py` | Pemasang dan menu |
+| `pickup.py`, `index.html` | Program misi dan halaman web |
+| `detector.py`, `clip.onnx` | Pengenal clip dari gambar |
+| `kendali.py`, `kamera.py` | Mengemudikan roda, mengukur posisi dari kamera |
+| `suara.py` | Perintah suara pilot |
+| `sim.py`, `kontak.py` | Simulasi, latihan, dan uji |
+| `esp32_ppm/` | Program ESP32-C6, sumber dan yang siap diunggah |
+| `simulasi_dari_atas.html` | Contoh pickup dilihat dari atas, buka di browser |
+
+Rekaman kamera, gambar latihan, dan contoh suara pilot **tidak ada di sini** karena memuat orang. Jangan menambahkannya ke repository ini. Hasil kalibrasi tersimpan di `config.json` di komputer masing-masing; jangan ikut di-commit.

@@ -1,0 +1,51 @@
+{
+  "desain": "v17",
+  "kamera": {
+    "tinggi_mm": 136,
+    "tunduk_deg": 21.4,
+    "fov_deg": 138,
+    "pusat_px": [640, 360],
+    "geser_kiri_mm": 0,
+    "arah_deg": 0,
+    "batas_dekat_mm": 70,
+    "stik_px": [[[640, 480], [712, 480], [712, 720], [640, 720]], [[0, 440], [150, 415], [150, 470], [0, 690]], [[1130, 400], [1280, 420], [1280, 680]]]
+  },
+  "clip": {
+    "tinggi_pusat_mm": 65
+  },
+  "bay": {
+    "kiri_mm": 48.6,
+    "kanan_mm": -48.6
+  },
+  "roda": {
+    "poros_ke_dinding_mm": 21.8,
+    "poros_ke_kamera_mm": 122.0,
+    "maju_mm_s": 194.4,
+    "putar_deg_s": 74.4,
+    "latensi_s": 0.25,
+    "nyala_mati": false
+  },
+  "kendali": {
+    "maju_mm_s": 150,
+    "v0": 0.847,
+    "kw": 4.973,
+    "ki": 0.965,
+    "ang": 52.306,
+    "lam": 0.473,
+    "d0": 103.105,
+    "gy": 10.147,
+    "ga": 17.9,
+    "kb": 0.951,
+    "lebih_mm": 15.927,
+    "baca_sudut_mm": 470.343,
+    "batas_waktu_s": 60,
+    "maks_sentuh": 3,
+    "maks_tolak": 5,
+    "mundur_mm_s": 140,
+    "jeda": 0.411,
+    "ruang_mm": 4.551,
+    "belok": 45.962,
+    "lurus_mm": 291.081,
+    "kp": 4.525
+  }
+}

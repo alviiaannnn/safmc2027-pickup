@@ -1,0 +1,17 @@
+# Tidak pernah diunggah: rekaman dan gambar memuat orang, suara/ memuat suara pilot
+Assets video/
+dataset/
+suara/
+*.mp4
+!docs/*.mp4
+*.wav
+*.m4a
+
+# Dibuat sendiri di tiap komputer
+.venv/
+__pycache__/
+*.engine
+*.baru
+
+# Catatan internal tim
+PLAN.md

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pickup payload</title>
+<style>
+:root{color-scheme:dark;--latar:#0f1113;--panel:#1b1e22;--garis:#33383e;--teks:#eceff1;--redup:#a3aab2;--kotak:#ffd54a;--pilih:#3ddc84;--bahaya:#ff7a6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--latar);color:var(--teks);font:16px/1.4 system-ui,sans-serif;display:grid;grid-template-rows:1fr auto;min-height:100vh}
+#layar{position:relative;justify-self:center;align-self:center;width:min(100%,calc((100vh - 118px)*16/9));aspect-ratio:16/9;background:#000;overflow:hidden}
+canvas{width:100%;height:100%;display:block}
+.k{position:absolute;min-width:26px;min-height:26px;padding:0;border:3px solid var(--kotak);border-radius:4px;background:transparent;cursor:pointer;touch-action:none}
+.k span{position:absolute;left:-3px;bottom:100%;background:var(--kotak);color:#111;font-weight:700;padding:0 7px;border-radius:4px 4px 0 0;white-space:nowrap}
+.k.samping{border-style:dashed}
+.k.saran{box-shadow:0 0 0 3px #0009,0 0 0 6px var(--kotak)}
+.k.pilih{border-color:var(--pilih);border-width:5px}.k.pilih span{background:var(--pilih)}
+:focus-visible{outline:3px solid #6ab7ff;outline-offset:2px}
+#putus{position:absolute;inset:0;display:grid;place-items:center;background:#000b;font-size:1.4rem;font-weight:600;text-align:center;padding:1rem}
+[hidden]{display:none!important}
+footer{background:var(--panel);border-top:1px solid var(--garis);padding:.6rem .9rem;display:flex;gap:.6rem 1.1rem;align-items:center;flex-wrap:wrap;min-height:118px}
+#pesan{font-size:1.35rem;font-weight:650;flex:1 1 16rem}
+#dengar{color:var(--teks)!important}
+#pesan small{display:block;font-size:.85rem;font-weight:400;color:var(--redup)}
+button.t{font:inherit;color:inherit;background:#262a30;border:1px solid var(--garis);border-radius:8px;min-height:48px;padding:.3rem .9rem;cursor:pointer}
+button.t:disabled{opacity:.45;cursor:default}
+button.t[aria-pressed=true]{background:#1f5a3b;border-color:var(--pilih)}
+#batal{background:#5b211b;border-color:var(--bahaya);font-weight:700;min-width:7.5rem}
+#info{color:var(--redup);font-size:.85rem;font-variant-numeric:tabular-nums}
+#info b{color:var(--bahaya)}
+details{color:var(--redup)}details>div{display:flex;gap:.5rem;flex-wrap:wrap;padding-top:.5rem}
+</style>
+</head>
+<body>
+<main id="layar"><canvas id="v" width="1280" height="720" role="img" aria-label="Video kamera FPV"></canvas><div id="putus">Menunggu video…</div></main>
+<footer>
+  <div id="pesan" role="status"><span id="p">Siaga</span><small id="dengar"></small><small>Klik kotak atau tekan nomornya. Enter: ambil yang disarankan. Esc atau Spasi: batal.</small></div>
+  <button class="t" id="kiri" aria-pressed="false">Bay kiri kosong</button>
+  <button class="t" id="kanan" aria-pressed="false">Bay kanan kosong</button>
+  <button class="t" id="batal">Batal</button>
+  <button class="t" id="mik" aria-pressed="false">Mikrofon mati</button>
+  <details><summary>Kalibrasi dan suara</summary><div>
+    <button class="t" data-kal="roda">Roda dan latensi</button>
+    <button class="t" data-kal="kiri">Posisi bay kiri</button>
+    <button class="t" data-kal="kanan">Posisi bay kanan</button>
+    <button class="t" id="rekam">Rekam contoh suara</button>
+  </div></details>
+  <div id="info"></div>
+</footer>
+<script>
+const $ = id => document.getElementById(id), ctx = $("v").getContext("2d"), kotak = new Map(), im = new Image()
+let d = null, sibuk = false, terakhir = 0
+const kirim = (jalur, isi = {}) => fetch("/" + jalur, {method: "POST", headers: {"X-Pickup": "1"}, body: JSON.stringify(isi)}).catch(() => {})
+const pilih = id => kirim("pilih", {id})
+
+function gambarKotak() {
+  const ada = new Set()
+  for (const k of d.kotak) {
+    ada.add(k.id)
+    let b = kotak.get(k.id)
+    if (!b) {                                  // tombol dipakai ulang per nomor supaya klik tidak hilang saat gambar berganti
+      b = document.createElement("button"); b.append(document.createElement("span"))
+      b.onpointerdown = e => { e.preventDefault(); pilih(k.id) }
+      b.onclick = e => { if (e.detail === 0) pilih(k.id) }        // Enter/Spasi saat tombol difokus
+      kotak.set(k.id, b); $("layar").append(b)
+    }
+    b.className = "k" + (k.pilih ? " pilih" : k.saran ? " saran" : "") + (k.depan ? "" : " samping")
+    b.style.cssText = `left:${k.x / 12.8}%;top:${k.y / 7.2}%;width:${k.w / 12.8}%;height:${k.h / 7.2}%`
+    b.firstChild.textContent = `${k.id} · ${k.warna} · ${Math.round(k.jarak / 10)} cm`
+    b.setAttribute("aria-label", `Ambil payload ${k.id}, ${k.warna}, jarak ${Math.round(k.jarak / 10)} sentimeter` + (k.depan ? "" : ", clip terlihat dari samping"))
+  }
+  for (const [id, b] of kotak) if (!ada.has(id)) { b.remove(); kotak.delete(id) }
+}
+
+function tampil() {
+  const s = d.suara ?? {}
+  $("p").textContent = s.baca ? `Baca: "${s.baca}"` : d.pesan || d.langkah
+  $("dengar").textContent = s.baca ? `Tinggal ${s.sisa} kalimat` : s.info ?? (s.tolak ? `Suara ditolak: ${s.tolak}` : s.teks ? `Terdengar: ${s.teks}` : !mik ? "" : s.siap ? `Mendengarkan (${s.contoh} contoh suara pilot)` : "Belum ada contoh suara. Buka Kalibrasi dan suara, lalu rekam.")
+  $("rekam").textContent = s.baca ? "Selesai merekam" : "Rekam contoh suara"
+  for (const n of ["kiri", "kanan"]) { $(n).textContent = `Bay ${n} ${d.bay[n] ? "terisi" : "kosong"}`; $(n).setAttribute("aria-pressed", d.bay[n]) }
+  $("batal").disabled = d.langkah === "SIAGA"
+  for (const b of document.querySelectorAll("[data-kal]")) b.disabled = d.langkah !== "SIAGA"
+  const r = d.roda, esp = ["pulsa berhenti", "netral", "aktif"][d.esp]
+  $("info").innerHTML = `${d.fps} fps · proses ${d.ms} ms · roda ${r[0]} / ${r[1]} · ` + (esp ? `ESP32 ${esp}` : "<b>ESP32 tidak tersambung</b>")
+}
+
+const es = new EventSource("/aliran")
+es.onmessage = async e => {
+  terakhir = performance.now()
+  if (sibuk) return                            // gambar sebelumnya belum selesai: lewati, jangan menumpuk
+  sibuk = true; d = JSON.parse(e.data)
+  try {
+    if (d.img) { im.src = "data:image/jpeg;base64," + d.img; await im.decode(); ctx.drawImage(im, 0, 0, 1280, 720) }
+    gambarKotak(); tampil()
+  } finally { sibuk = false }
+}
+setInterval(() => { const mati = performance.now() - terakhir > 1000 || !d?.img; $("putus").hidden = !mati; if (mati) $("putus").textContent = terakhir ? "Video terputus. Pilot pegang kendali." : "Menunggu video…" }, 250)
+
+$("batal").onclick = () => kirim("batal")
+for (const n of ["kiri", "kanan"]) $(n).onclick = () => kirim("bay", {sisi: n, isi: !d?.bay[n]})
+for (const b of document.querySelectorAll("[data-kal]")) b.onclick = () => {
+  const s = b.dataset.kal, t = s === "roda" ? "Roda akan bergerak sendiri sekitar 11 detik: maju, mundur, kiri, kanan. Sediakan ruang kosong 30 cm di depan dan belakang. Baling-baling harus mati." : `Pakai payload bola, karena paling pas di bay. Payload harus sudah menempel di bay ${s} dan magnetnya sudah dilepas. Drone akan mundur 25 cm. Baling-baling harus mati.`
+  if (confirm(t)) kirim("kalibrasi", {jenis: s})
+}
+let mik = null, ac, antre = Promise.resolve()                                  // mikrofon: dikirim ke suara.py tiap 0,25 detik
+$("mik").onclick = async () => {
+  if (mik) { mik.getTracks().forEach(t => t.stop()); ac.close(); mik = null }
+  else if (!navigator.mediaDevices) alert("Browser hanya mengizinkan mikrofon di http://127.0.0.1:8080. Untuk Jetson, jalankan lewat perintah di PLAN.md bagian 2.")
+  else try {
+    mik = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false}})
+    ac = new AudioContext({sampleRate: 16000})
+    await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([`registerProcessor("p", class extends AudioWorkletProcessor {
+      a = new Int16Array(4000); n = 0
+      process(i) { for (const v of i[0][0] ?? []) { this.a[this.n++] = Math.max(-1, Math.min(1, v)) * 32767; if (this.n === 4000) { this.port.postMessage(this.a.slice()); this.n = 0 } } return true }
+    })`], {type: "text/javascript"})))
+    const w = new AudioWorkletNode(ac, "p"); ac.createMediaStreamSource(mik).connect(w).connect(ac.destination)          // keluarannya kosong, jadi tidak ada suara di speaker
+    w.port.onmessage = e => antre = antre.then(() => fetch("/suara", {method: "POST", headers: {"X-Pickup": "1"}, body: e.data})).catch(() => {})
+  } catch (e) { mik = null; alert("Mikrofon tidak bisa dipakai: " + e.message) }
+  $("mik").textContent = mik ? "Mikrofon nyala" : "Mikrofon mati"; $("mik").setAttribute("aria-pressed", !!mik)
+}
+$("rekam").onclick = async () => {
+  if (d?.suara?.baca) return kirim("rekam", {selesai: 1})
+  if (!confirm("Bacakan kalimat yang muncul satu per satu, dengan jeda satu detik. Pakai mikrofon yang akan dipakai saat misi, sedekat saat misi. Hanya pilot yang bicara.")) return
+  if (!mik) await $("mik").onclick()
+  if (mik) kirim("rekam")
+}
+if (location.hash === "#suara") $("mik").click()                              // buka dengan #suara di alamat: mikrofon langsung nyala
+addEventListener("click", e => { if (e.detail) e.target.closest("button")?.blur() })      // sesudah klik mouse, Enter kembali berarti "ambil yang disarankan"
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || !d) return
+  if (e.key === "Escape" || e.key === " ") { e.preventDefault(); kirim("batal") }
+  else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { const k = d.kotak.find(k => k.saran); if (k) pilih(k.id) }
+  else if (d.kotak.some(k => k.id === +e.key)) pilih(+e.key)
+})
+</script>
+</body>
+</html>

@@ -71,7 +71,7 @@ Ikuti [docs/SETUP.md](docs/SETUP.md) dari awal sampai akhir untuk pertama kali. 
 | TR1 dan TR2 di radio kosong | Trainer mode harus *Master/Jack*. Lihat gambar kabel di SETUP.md |
 | Roda tidak bergerak | Sakelar trainer menyala? Drone disarm? |
 | Roda berputar terbalik | Tukar dua kabel motornya, atau balik arah kanalnya di radio |
-| Bola macet di mulut bay | Tatakan lama lebarnya 94,4 mm, hampir selebar bay, jadi terjepit bila drone miring. Luruskan drone, atau cetak tatakan baru yang bulat 91 mm: [Tatakan_bola_91.stl](Tatakan_bola_91.stl) |
+| Bola macet di mulut bay | Tatakan lama lebarnya 94,4 mm, hampir selebar bay, jadi terjepit bila drone miring. Luruskan drone, atau cetak tatakan baru yang bulat 91 mm: [unduh Tatakan_bola_91.stl](https://github.com/alviiaannnn/safmc2027-pickup/raw/main/Tatakan_bola_91.stl) |
 | Kubus terdorong jatuh dari tatakannya | Ulangi kalibrasi posisi bay, lalu letakkan drone lebih lurus ke kubusnya |
 | Tertulis "Berhasil", tetapi payload-nya tertinggal | Lihat videonya sebelum terbang. Klik tombol bay supaya kembali "kosong", lalu pilih payload-nya lagi |
 | "Gambar terlalu jarang" saat kalibrasi | Tutup program lain, lalu ulangi |

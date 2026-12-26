@@ -23,7 +23,7 @@ Singkatnya: kamera drone mengirim gambar ke komputer. Program di komputer mencar
 ## 1. Program
 
 1. Pasang di laptop: klik dua kali `pasang.bat`, lalu coba simulasinya lewat `jalankan.bat` → 1. Pastikan ini berhasil sebelum menyambung alat.
-2. Bila memakai Jetson: sambungkan USB-C Jetson ke laptop, lalu `jalankan.bat` → 4. Ketik kata sandi Jetson bila diminta. Jetson yang baru butuh paket ini, sekali saja, dengan internet: `sudo apt install python3-opencv python3-numpy python3-serial`.
+2. Bila memakai Jetson: sambungkan USB-C Jetson ke laptop, lalu `jalankan.bat` → 4. Ketik kata sandi Jetson bila diminta. Jetson yang baru butuh paket ini, sekali saja, dengan internet: `sudo apt install python3-opencv python3-numpy python3-serial`. Sesudah itu pilih 4 sekali lagi.
 3. Drone yang dipakai drone lama? `jalankan.bat` → 6 → 2.
 
 ## 2. ESP32-C6
@@ -85,8 +85,8 @@ Jangan lanjut bila salah satu gagal.
 
 Letakkan drone di mat, buka **Kalibrasi dan suara** di halaman web.
 
-1. **Roda dan latensi.** Sediakan ruang kosong 30 cm di depan dan belakang. Drone bergerak sendiri 11 detik.
-2. **Posisi bay kiri.** Tempelkan payload **bola** di bay kiri, lepas magnetnya, lalu klik. Drone mundur 25 cm.
+1. **Roda dan latensi.** Sediakan ruang kosong 40 cm di depan dan belakang. Drone bergerak sendiri 11 detik. Yang diukur: kecepatan maju, kecepatan putar, keterlambatan video, dan seberapa menyerong drone saat diminta lurus.
+2. **Posisi bay kiri.** Dorong payload **bola** bersama tatakannya ke bay kiri sampai clip-nya mentok di dinding magnet. Lepas magnetnya, lalu klik. Drone mundur 25 cm dan payload-nya tertinggal.
 3. **Posisi bay kanan.** Sama, untuk bay kanan.
 
 Hasilnya tersimpan sendiri. Ulangi bila roda, ban, gigi, kamera, atau bay diganti.
@@ -94,7 +94,7 @@ Hasilnya tersimpan sendiri. Ulangi bila roda, ban, gigi, kamera, atau bay digant
 ## 8. Coba pickup
 
 1. Letakkan satu payload sekitar 60 cm di depan drone, clip menghadap kamera.
-2. Klik kotaknya. Drone mengambil posisi, maju, mendorong, lalu mundur untuk memeriksa.
+2. Klik kotaknya. Drone mengambil posisi, maju, dan mendorong sampai tertahan payload. Lalu ia mundur untuk memeriksa. Tatakannya tetap di mat.
 3. Ulangi 10 kali untuk tiap jenis payload dan catat berapa yang menempel.
 4. Coba juga payload di pojok gambar. Payload boleh keluar dari gambar sebentar saat drone mengambil posisi; itu normal. Sediakan ruang kosong 25 cm di belakang drone, karena kadang drone mundur dulu.
 

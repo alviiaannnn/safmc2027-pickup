@@ -46,7 +46,7 @@ class Kendali:
         s.arah, s.dinding = math.radians(s.k["arah_deg"]), s.r["poros_ke_dinding_mm"]
         s.bay = {"kiri": cfg["bay"]["kiri_mm"], "kanan": cfg["bay"]["kanan_mm"]}; s.isi = {"kiri": False, "kanan": False}
         s.v0, s.vm, s.wm = min(s.q["v0"], s.q["maju_mm_s"] / s.r["maju_mm_s"]), min(1., s.q["mundur_mm_s"] / s.r["maju_mm_s"]), math.radians(s.r["putar_deg_s"])      # perintah untuk kecepatan yang sama di roda cepat maupun lambat
-        s.kv = 1.; s.jum = [150., 150., 0.]; s.cmd = deque(maxlen=400); s.t = None; s._siaga("Pilih clip")
+        s.kv = 1.; s.jum = [150., 150., .15 * math.radians(s.r.get("belok_deg_per_m", 0.))]; s.cmd = deque(maxlen=400); s.t = None; s._siaga("Pilih clip" if "belok_deg_per_m" in s.r else "Roda belum dikalibrasi: buka Kalibrasi dan suara")
 
     # ---------------------------------------------------------------- perintah pilot
     def _siaga(s, pesan): s.langkah, s.pesan, s.z, s.sisi, s.lihat = "SIAGA", pesan, None, None, deque(maxlen=12); s.sentuh = s.tolak = 0; s.i = s.diam = 0.; s.rute, s.tinjau, s.ns, s.lain, s.ragu = None, 0., 0, [], 0
@@ -57,7 +57,7 @@ class Kendali:
         kosong = [n for n in s.bay if not s.isi[n]] if sisi is None else [sisi]
         if not kosong: s._siaga("Kedua bay sudah terisi"); return False
         s._siaga(""); s.z = [clip[0], clip[1], math.atan2(clip[1], clip[0]) if clip[2] is None else clip[2]]; X, Y, _ = s._badan(s.z)
-        s.sisi = min(kosong, key=lambda n: abs(math.atan2(Y - s.bay[n], max(X - s.dinding, 80.)))); s._ke("DEKATI", t, f"Mendekati, bay {s.sisi}"); s.mulai = s.tampak = t; s.tinjau, s.ns = t + .2, clip[2] is not None; return True
+        s.sisi = min(kosong, key=lambda n: abs(math.atan2(Y - s.bay[n], max(X - s.dinding, 80.)))); s._ke("DEKATI", t, f"Mendekati, bay {s.sisi}"); s.lihat.append(True); s.mulai = s.tampak = t; s.tinjau, s.ns = t + .2, clip[2] is not None; return True
 
     def _ke(s, langkah, t, pesan): s.langkah, s.t0, s.pesan = langkah, t, pesan; s.lihat.clear(); s.diam = 0.
 
@@ -75,10 +75,10 @@ class Kendali:
     def _gerak(s, t, dt, odo):
         L = s.r["latensi_s"]; d, w = s._perintah(t - dt - L, t - L)
         if odo is not None:                                      # odometri dari lantai: juga mengoreksi skala kecepatan roda
-            c, n = math.cos(s.arah), math.sin(s.arah); maju = -(c * odo[1] - n * odo[2]); mm = abs(d) / s.kv; g = 1 if d > 0 else -1
-            if mm > .3 and abs(w) < .02: s.jum = [s.jum[0] + g * maju, s.jum[1] + mm, s.jum[2] - g * (odo[0] + w)]; s.kv = jepit(s.jum[0] / s.jum[1], .4, 1.8)      # jum[2]: belok sendiri karena roda kiri dan kanan tidak sama
+            c, n = math.cos(s.arah), math.sin(s.arah); maju = -(c * odo[1] - n * odo[2]); mm = abs(d) / s.kv; g = 1 if d > 0 else -1; macet = mm > .3 and abs(maju) < .2 * mm
+            if mm > .3 and abs(w) < .02 and not macet: s.jum = [s.jum[0] + g * maju, s.jum[1] + mm, s.jum[2] - g * (odo[0] + w)]; s.kv = jepit(s.jum[0] / s.jum[1], .4, 1.8)      # jum[2]: belok sendiri karena roda kiri dan kanan tidak sama
             if s.jum[1] > 600: s.jum = [v * .5 for v in s.jum]
-            s.diam = s.diam + dt if mm > .3 and abs(maju) < .2 * mm else 0.
+            s.diam = s.diam + dt if macet else 0.
         if s.z is None: return
         if odo is not None: a, tx, ty = odo
         else:                                                    # tanpa odometri: pakai perintah roda, diubah ke gerak titik di kerangka kamera
@@ -95,30 +95,31 @@ class Kendali:
         if m[2] is not None: s.ns += 1; z[2] = lingkar(z[2] + max(.3 / (1 + (d / 250) ** 2) if d < s.q["baca_sudut_mm"] else 0., 1 / s.ns if s.ns < 14 else 0.) * lingkar(m[2] - z[2]))      # bacaan pertama dirata-ratakan, supaya jalur direncanakan dari arah yang benar
 
     def kini(s, t):
-        """Posisi clip di kerangka badan pada saat ini: gambar terakhir + perintah yang efeknya belum terlihat."""
-        X, Y, A = s._badan(s.z); d, w = s._perintah(t - s.r["latensi_s"], t); X, Y = X - d * math.cos(w / 2), Y - d * math.sin(w / 2); c, n = math.cos(w), math.sin(w); return c * X + n * Y, -n * X + c * Y, lingkar(A - w)
+        """Posisi clip di kerangka badan pada saat ini: gambar terakhir + perintah yang efeknya belum terlihat, termasuk belok sendirinya."""
+        X, Y, A = s._badan(s.z); d, w = s._perintah(t - s.r["latensi_s"], t); w += s.jum[2] / s.jum[1] * d / s.kv; X, Y = X - d * math.cos(w / 2), Y - d * math.sin(w / 2); c, n = math.cos(w), math.sin(w); return c * X + n * Y, -n * X + c * Y, lingkar(A - w)
 
     # ---------------------------------------------------------------- satu langkah
     def step(s, t, clip, odo=None):
         dt = 0. if s.t is None else jepit(t - s.t, 0., .5); s.t = t; s._gerak(t, dt, odo)
         if s.langkah != "SIAGA" and t - s.mulai > s.q["batas_waktu_s"]: s._siaga("Waktu habis, ambil alih")
-        v, w = (0., 0.) if s.langkah == "SIAGA" else getattr(s, "_" + s.langkah.lower())(t, dt, clip); w = jepit(w, -1., 1.); v = jepit(v, abs(w) - 1., 1. - abs(w)); s.cmd.append((t, v, w)); return v, w      # belok didahulukan: roda tidak pernah diminta lebih dari tenaga penuh, jadi geraknya sama dengan yang diperkirakan
+        v, w = (0., 0.) if s.langkah == "SIAGA" else getattr(s, "_" + s.langkah.lower())(t, dt, clip); w = jepit(w - s.jum[2] / s.jum[1] * v * s.r["maju_mm_s"] / s.wm, -1., 1.); v = jepit(v, abs(w) - 1., 1. - abs(w)); s.cmd.append((t, v, w)); return v, w      # belok didahulukan: roda tidak pernah diminta lebih dari tenaga penuh, jadi geraknya sama dengan yang diperkirakan
 
     def _kemudi(s, X, Y, A, dt, dekat=False):
         q, y = s.q, s.bay[s.sisi]; D = X - s.dinding; lam = 0. if dekat else q["lam"] * jepit((D - q["d0"]) / 200, 0., 1.) * D
         e = math.atan2(Y - lam * math.sin(A) - y, max(D - lam * math.cos(A), 90.))
         if abs(e) < .15: s.i = jepit(s.i + e * dt, -.3, .3)
-        v = s.v0 * (1. if dekat else jepit(1 - abs(e) / math.radians(q["ang"]), 0., 1.)); return v, (q["kw"] * e + q["ki"] * s.i) / s.wm
+        v = 1. if dekat else s.v0 * jepit(1 - abs(e) / math.radians(q["ang"]), 0., 1.); return v, (q["kw"] * e + q["ki"] * s.i) / s.wm
 
     # ---------------------------------------------------------------- jalur ke depan clip
     def _pra(s, X, Y, A, L): d = s.dinding + L; y = s.bay[s.sisi]; c, n = math.cos(A), math.sin(A); return X - d * c + y * n, Y - d * n - y * c      # tempat poros roda saat drone lurus L mm di depan clip, di kerangka badan sekarang
 
     def _langsung(s, X, Y, A, k=1.):
         """Bila langsung maju dari sini: (menempel lurus?, detik sampai menyentuh, pose yang dilewati). k mengecilkan batas lurusnya."""
-        x = y = a = T = 0.; P = []; g = s.r["poros_ke_kamera_mm"] + s.k["batas_dekat_mm"]; b = s.bay[s.sisi]
+        x = y = a = T = 0.; P = []; g = s.r["poros_ke_kamera_mm"] + s.k["batas_dekat_mm"]; b = s.bay[s.sisi]; lolos, uj = True, X - s.dinding < 173
         while T < 14:
             dx, dy = X - x, Y - y; c, n = math.cos(a), math.sin(a); X2, Y2, A2 = c * dx + n * dy, -n * dx + c * dy, lingkar(A - a)
-            if X2 < s.dinding + 4: return abs(Y2 - b) < k * s.q["gy"] and abs(A2) < k * math.radians(s.q["ga"]), T, P
+            if not uj and X2 - s.dinding < 173: uj, lolos = True, abs(Y2 + 26 * math.sin(A2) - b) < k * s.q["gy"]          # ujung batang penuntun sampai di muka payload: kalau sudah meleset di sini, kubus tersenggol jatuh
+            if X2 < s.dinding + 4: return lolos and abs(Y2 - b) < k * s.q["gy"] and abs(A2) < k * math.radians(s.q["ga"]), T, P
             v, w = s._kemudi(X2, Y2, A2, 0., X2 < g); w = jepit(w * (s.q["kb"] if X2 < g else 1.), -1., 1.); v, w = jepit(v, abs(w) - 1., 1. - abs(w)) * s.r["maju_mm_s"], w * s.wm
             x += v * .05 * c; y += v * .05 * n; a += w * .05; T += .05; P.append((x, y, a))
         return False, 99., P
@@ -149,17 +150,18 @@ class Kendali:
             if r > 25 and (m * px > 8 or r > 90): h = h if r > 90 else math.atan2(m * py, max(m * px, 90.)); return m * (s.v0 if m > 0 else s.vm) * jepit(1 - abs(h) / math.radians(s.q["belok"]), 0., 1.), s.q["kw"] * h / s.wm
             f = s.rute[0] = 2
         if abs(A) > math.radians(4) or abs(s.cmd[-1][2]) > .4: return 0., s.q["kp"] * A / s.wm          # tunggu putarannya reda
-        s.rute = None; s.tampak = t + .5; s.tinjau = t + .3; s.i = 0.; s.pesan = f"Mendekati, bay {s.sisi}"; return s._kemudi(X, Y, A, dt)
+        s.rute = None; s.lihat.clear(); s.tampak = t + .5; s.tinjau = t + .3; s.i = 0.; s.pesan = f"Mendekati, bay {s.sisi}"; return s._kemudi(X, Y, A, dt)
 
     def _dekati(s, t, dt, clip):
         m = s._cocok(clip, 70 + .3 * s.z[0])
-        if m: s._baur(m); s.tampak = max(s.tampak, t)
+        if m: s._baur(m); s.lihat.append(True); s.tampak = max(s.tampak, t)
         X, Y, A = s.kini(t)
-        if s.diam > 1.: s._siaga("Roda tidak bergerak, cek sakelar trainer"); return 0., 0.
+        if s.diam > 1.: s._siaga("Drone tidak bergerak: cek sakelar trainer, atau ada yang mengganjal"); return 0., 0.
         if s.rute:
             if t - s.t0 > 15 * max(1., 150 / (s.v0 * s.r["maju_mm_s"])): s._siaga("Tidak bisa mengambil posisi, ambil alih"); return 0., 0.
             return s._ikuti(t, dt, X, Y, A)
-        if s.z[0] < s.k["batas_dekat_mm"] and abs(s.z[1]) < 200:  # gerbang: clip segera keluar dari gambar, putuskan sebelum menyentuh payload
+        if s.z[0] < s.k["batas_dekat_mm"] and abs(s.z[1]) < 200 or s.diam > .3 and X - s.dinding < 230:       # gerbang: clip segera keluar dari gambar (atau batang penuntun sudah tertahan payload), putuskan sekarang
+            if not s.lihat: s._siaga("Clip hilang, pilih lagi"); return 0., 0.         # tidak terlihat lagi sesudah mengambil posisi: jangan mendorong ke tempat kosong
             if s._langsung(X, Y, A)[0]: s._ke("DORONG", t, "Mendorong"); s.sentuh += 1; s.batas = t + 2.5 * (X - s.dinding + s.q["lebih_mm"]) / (s.v0 * s.r["maju_mm_s"]); return s._kemudi(X, Y, A, dt, True)
             s.tolak += 1
             if s.tolak > s.q["maks_tolak"]: s._siaga("Tidak bisa lurus, ambil alih"); return 0., 0.
@@ -173,15 +175,17 @@ class Kendali:
         v, w = s._kemudi(X, Y, A, dt); return (0. if t < s.mulai + .2 else v), w
 
     def _dorong(s, t, dt, clip):
+        """Dorong dengan tenaga penuh sampai mentok. Tatakan diam di lantai, jadi begitu payload di dinding magnet drone tertahan. lebih_mm: cadangan bila lantai tidak terbaca atau tatakannya ikut terdorong."""
         X, Y, A = s._badan(s.z)
-        if X - s.dinding < -s.q["lebih_mm"] or t > s.batas or s.diam > .8:
-            y = s.bay[s.sisi]; c, n = math.cos(s.arah), math.sin(s.arah); u, v = s.dinding - s.r["poros_ke_kamera_mm"], y - s.k["geser_kiri_mm"]; s.z = [c * u + n * v, -n * u + c * v, -s.arah]   # bila tertinggal, payload ada tepat di depan dinding
+        if s.diam > s.q["diam_s"] or X - s.dinding < -s.q["lebih_mm"] or t > s.batas:
+            if X < s.dinding - 15:                                # tatakannya ikut terdorong: bila tertinggal, payload ada tepat di depan dinding
+                y = s.bay[s.sisi]; c, n = math.cos(s.arah), math.sin(s.arah); u, v = s.dinding - s.r["poros_ke_kamera_mm"], y - s.k["geser_kiri_mm"]; s.z = [c * u + n * v, -n * u + c * v, -s.arah]
             s._ke("PERIKSA", t, "Mundur untuk memeriksa"); return -s.vm, 0.
-        X, Y, A = s.kini(t); v, w = s._kemudi(X, Y, A, dt, True); return v, s.q["kb"] * w
+        X, Y, A = s.kini(t); v, w = s._kemudi(X, Y, A, dt, True); return v, 0. if s.diam > 0 else s.q["kb"] * w       # sesudah tertahan: dorong lurus, semua tenaga untuk maju
 
     def _periksa(s, t, dt, clip):
         if s.z[0] > s.k["batas_dekat_mm"] + 45:                   # payload yang tertinggal pasti sudah terlihat di sini
-            m = s._cocok(clip, 130); s.lihat.append(m is not None)
+            m = s._cocok(clip, 200); s.lihat.append(m is not None)     # payload lain paling dekat 390 mm
             if m: s._baur(m)
             if len(s.lihat) >= 8:
                 if sum(s.lihat) < 3: n = s.sisi; s.isi[n] = True; s._siaga(f"Berhasil, bay {n} terisi"); return 0., 0.
@@ -198,8 +202,10 @@ class Roda:
     def __call__(s, u):
         if not s.nm: return u
         if u == (0., 0.): s.s = [0., 0.]; return u
-        o = []
-        for i in (0, 1): s.s[i] = jepit(s.s[i] + u[i], -1.5, 1.5); z = 0. if abs(s.s[i]) < .5 else math.copysign(1., s.s[i]); s.s[i] -= z; o.append(z)
+        o = [0., 0.]                                             # belok dan maju bergantian, belok dulu: bila dinyalakan bersamaan, satu roda mati dan beloknya tinggal separuh
+        for i in (1, 0):
+            s.s[i] = jepit(s.s[i] + u[i], -1.5, 1.5)
+            if abs(s.s[i]) >= .5 and not o[1]: o[i] = math.copysign(1., s.s[i]); s.s[i] -= o[i]
         return tuple(o)
 
 
@@ -258,11 +264,11 @@ def hitung_kalibrasi(log):
         x = sorted(V[i][j] for i, t in enumerate(T) if per(t - L - .06) == u and per(t - L - .4) == u and per(t - L + .1) == u)
         if not x: raise jarang
         return x[len(x) // 2]
-    maju, mundur, kiri, kanan, se, sm = rata((1., 0.), 0), rata((-1., 0.), 0), rata((0., 1.), 2), rata((0., -1.), 2), rata((.5, 0.), 0), rata((-.5, 0.), 0)
+    maju, mundur, kiri, kanan, se, sm = rata((1., 0.), 0), rata((-1., 0.), 0), rata((0., 1.), 2), rata((0., -1.), 2), rata((.5, 0.), 0), rata((-.5, 0.), 0); belok = (rata((1., 0.), 2) - rata((-1., 0.), 2)) / max(maju - mundur, 1)       # belok sendiri saat diminta lurus
     if maju < 15 or kiri < .1: raise ValueError(f"roda tidak bergerak sesuai perintah (maju {maju:.0f} mm/s, kiri {math.degrees(kiri):.0f} deg/s); cek sakelar trainer dan arah kanal")
     P = V                                                        # kamera ada `lengan` mm di depan poros: ke kiri = -tan(arah) * maju + lengan / cos(arah) * putar. Kuadrat terkecil, gambar yang jauh menyimpang dibuang
     for _ in range(3):
         ff, fw, ww, fl, wl = (sum(p[a] * p[b] for p in P) for a, b in ((0, 0), (0, 2), (2, 2), (0, 1), (2, 1))); d = ff * ww - fw * fw; a, b = (fl * ww - wl * fw) / d, (wl * ff - fl * fw) / d
         sisa = lambda p: abs(p[1] - a * p[0] - b * p[2]); r = sorted(map(sisa, V))[len(V) // 2]; P = [p for p in V if sisa(p) < 4 * r + 1]
     arah = -math.atan(a); lengan = b * math.cos(arah); w = (kiri - kanan) / 2
-    return dict(latensi_s=round(L + .06, 3), maju_mm_s=round((maju - mundur) / 2, 1), putar_deg_s=round(math.degrees(w), 1), setengah=round((se - sm) / max(maju - mundur, 1), 2), arah_deg=round(math.degrees(arah), 2), poros_ke_kamera_mm=round(lengan, 1))
+    return dict(latensi_s=round(L + .06, 3), maju_mm_s=round((maju - mundur) / 2, 1), putar_deg_s=round(math.degrees(w), 1), belok_deg_per_m=round(1000 * math.degrees(belok), 1), setengah=round((se - sm) / max(maju - mundur, 1), 2), arah_deg=round(math.degrees(arah), 2), poros_ke_kamera_mm=round(lengan, 1))

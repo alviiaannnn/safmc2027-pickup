@@ -99,7 +99,7 @@ setInterval(() => { const mati = performance.now() - terakhir > 1000 || !d?.img;
 $("batal").onclick = () => kirim("batal")
 for (const n of ["kiri", "kanan"]) $(n).onclick = () => kirim("bay", {sisi: n, isi: !d?.bay[n]})
 for (const b of document.querySelectorAll("[data-kal]")) b.onclick = () => {
-  const s = b.dataset.kal, t = s === "roda" ? "Roda akan bergerak sendiri sekitar 11 detik: maju, mundur, kiri, kanan. Sediakan ruang kosong 30 cm di depan dan belakang. Baling-baling harus mati." : `Pakai payload bola, karena paling pas di bay. Payload harus sudah menempel di bay ${s} dan magnetnya sudah dilepas. Drone akan mundur 25 cm. Baling-baling harus mati.`
+  const s = b.dataset.kal, t = s === "roda" ? "Roda akan bergerak sendiri sekitar 11 detik: maju, mundur, kiri, kanan. Sediakan ruang kosong 40 cm di depan dan belakang. Baling-baling harus mati." : `Pakai payload bola, karena paling pas di bay. Payload dan tatakannya harus sudah mentok di bay ${s}, dan magnetnya sudah dilepas. Drone akan mundur 25 cm. Baling-baling harus mati.`
   if (confirm(t)) kirim("kalibrasi", {jenis: s})
 }
 let mik = null, ac, antre = Promise.resolve()                                  // mikrofon: dikirim ke suara.py tiap 0,25 detik

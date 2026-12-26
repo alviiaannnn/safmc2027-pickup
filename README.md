@@ -4,7 +4,7 @@ Drone mendarat di mat, lalu rodanya dikemudikan program sampai clip payload mene
 
 [![Video tutorial](docs/sampul.jpg)](https://github.com/alviiaannnn/safmc2027-pickup/raw/main/docs/tutorial.mp4)
 
-**Video tutorial, 2,5 menit:** [unduh](https://github.com/alviiaannnn/safmc2027-pickup/raw/main/docs/tutorial.mp4), atau buka `docs/tutorial.mp4` di folder ini · **Setup lengkap dari drone ke sistem:** [docs/SETUP.md](docs/SETUP.md) · **Catatan teknis dan hasil uji:** [docs/TEKNIS.md](docs/TEKNIS.md)
+**Video tutorial, 2,5 menit:** [unduh](https://github.com/alviiaannnn/safmc2027-pickup/raw/main/docs/tutorial.mp4), atau buka `docs/tutorial.mp4` di folder ini. Gerak drone di video masih versi lama; sekarang lebih cepat · **Setup lengkap dari drone ke sistem:** [docs/SETUP.md](docs/SETUP.md) · **Catatan teknis dan hasil uji:** [docs/TEKNIS.md](docs/TEKNIS.md) · **Latihan terbang dan pickup manual:** [simulator pilot](https://github.com/alviiaannnn/safmc2027-simulator)
 
 > **Status:** lulus di simulasi, di rekaman kamera drone, dan di Jetson. **Belum pernah dicoba di drone asli.** Uji pertama selalu dengan **baling-baling dilepas**.
 
@@ -28,10 +28,17 @@ Cukup sekali per laptop, sekitar 5 menit; lebih lama bila internetnya lambat (un
 
 Laptop untuk misi: minimal setara Intel Core i3 generasi 11 dengan RAM 8 GB, dan program lain ditutup. Menu 7 memberi tahu bila laptopnya terlalu lambat. Simulasi jalan di laptop apa pun.
 
+### Memperbarui dari versi sebelumnya
+
+1. Unduh ZIP-nya lagi dan ekstrak ke **folder baru**, lalu klik dua kali `pasang.bat`.
+2. Jangan menyalin `config.json` yang lama. Folder `suara/` (contoh suara pilot) boleh disalin.
+3. Bila memakai Jetson, pilih menu 4. Angka pengemudi di Jetson ikut diperbarui.
+4. Kalibrasi roda dan bay sekali lagi. Program yang baru juga mengukur seberapa menyerong drone, jadi hasil kalibrasi lama tidak cukup.
+
 ## Memakainya
 
 1. Pilih menu 1. Halaman web terbuka sendiri.
-2. **Klik kotak** pada payload, atau tekan nomornya. Drone bergerak sendiri sampai payload menempel.
+2. **Klik kotak** pada payload, atau tekan nomornya. Drone bergerak sendiri sampai payload menempel. Yang terbawa hanya payload dan clip-nya; tatakannya tetap di mat.
 3. **Batal** kapan saja dengan tombol Batal, Esc, atau Spasi.
 4. Sesudah payload dijatuhkan, klik tombol bay supaya kembali "kosong".
 
@@ -64,6 +71,9 @@ Ikuti [docs/SETUP.md](docs/SETUP.md) dari awal sampai akhir untuk pertama kali. 
 | TR1 dan TR2 di radio kosong | Trainer mode harus *Master/Jack*. Lihat gambar kabel di SETUP.md |
 | Roda tidak bergerak | Sakelar trainer menyala? Drone disarm? |
 | Roda berputar terbalik | Tukar dua kabel motornya, atau balik arah kanalnya di radio |
+| Bola macet di mulut bay | Tatakan 94,4 mm hampir selebar bay, jadi terjepit bila drone miring. Luruskan drone, atau cetak ulang tatakan yang bulat, paling lebar 91 mm |
+| Kubus terdorong jatuh dari tatakannya | Ulangi kalibrasi posisi bay, lalu letakkan drone lebih lurus ke kubusnya |
+| Tertulis "Berhasil", tetapi payload-nya tertinggal | Lihat videonya sebelum terbang. Klik tombol bay supaya kembali "kosong", lalu pilih payload-nya lagi |
 | "Gambar terlalu jarang" saat kalibrasi | Tutup program lain, lalu ulangi |
 | Suara pilot sering ditolak | Pakai headset dekat mulut, dan rekam contoh dengan headset itu |
 

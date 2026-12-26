@@ -79,7 +79,7 @@ Payload biasa: drone tidak mundur melewati tempat mendaratnya. Payload di pojok:
 | Beanbag | 100% | 100% | 8% | 7,4 s | 9,5 s |
 | Bola di tatakan tim yang sekarang, 94,4 mm | 100% | 100% | 3% | 7,4 s | 9,0 s |
 
-- **Kubus** gagal bila drone meleset lebih dari sekitar 18 mm saat ujung batang penuntun sampai di kubus. Ujungnya setinggi puncak kubus, jadi kubus terdorong jatuh dari tatakannya. Ujung batang yang melebar seperti corong akan mengurangi ini.
+- **Kubus** yang gagal di tabel ini hampir semuanya terdorong jatuh oleh ujung batang penuntun. Itu kesalahan simulator versi 1.2: plastik longgar di atas kubus dihitung sebagai benda keras. Di versi 1.3, dengan 36 letak yang sama, semuanya berhasil tanpa ada kubus yang tersenggol.
 - **Bola** juga masuk dengan tatakan tim yang sekarang, karena program datang cukup lurus. Tatakan itu terjepit bila drone miring lebih dari sekitar 10°, misalnya saat pilot mengambil sendiri. Tatakan bulat 91 mm masuk sampai ±20°.
 - **Payload kedua**, dengan satu bay sudah terisi, sama berhasilnya dengan yang pertama.
 

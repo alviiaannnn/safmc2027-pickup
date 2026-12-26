@@ -71,7 +71,7 @@ Ikuti [docs/SETUP.md](docs/SETUP.md) dari awal sampai akhir untuk pertama kali. 
 | TR1 dan TR2 di radio kosong | Trainer mode harus *Master/Jack*. Lihat gambar kabel di SETUP.md |
 | Roda tidak bergerak | Sakelar trainer menyala? Drone disarm? |
 | Roda berputar terbalik | Tukar dua kabel motornya, atau balik arah kanalnya di radio |
-| Bola macet di mulut bay | Tatakan 94,4 mm hampir selebar bay, jadi terjepit bila drone miring. Luruskan drone, atau cetak ulang tatakan yang bulat, paling lebar 91 mm |
+| Bola macet di mulut bay | Tatakan lama lebarnya 94,4 mm, hampir selebar bay, jadi terjepit bila drone miring. Luruskan drone, atau cetak tatakan baru yang bulat 91 mm: [Tatakan_bola_91.stl](Tatakan_bola_91.stl) |
 | Kubus terdorong jatuh dari tatakannya | Ulangi kalibrasi posisi bay, lalu letakkan drone lebih lurus ke kubusnya |
 | Tertulis "Berhasil", tetapi payload-nya tertinggal | Lihat videonya sebelum terbang. Klik tombol bay supaya kembali "kosong", lalu pilih payload-nya lagi |
 | "Gambar terlalu jarang" saat kalibrasi | Tutup program lain, lalu ulangi |
@@ -88,6 +88,7 @@ Ikuti [docs/SETUP.md](docs/SETUP.md) dari awal sampai akhir untuk pertama kali. 
 | `suara.py` | Perintah suara pilot |
 | `sim.py`, `kontak.py` | Simulasi, latihan, dan uji |
 | `esp32_ppm/` | Program ESP32-C6, sumber dan yang siap diunggah |
+| `Tatakan_bola_91.stl` | Tatakan bola untuk dicetak: alas rata di bawah, tanpa support, layer 0,2 mm, 3 dinding, infill 15%. Baru diuji di simulator, belum di drone asli |
 | `simulasi_dari_atas.html`, `proses_belajar.html` | Contoh pickup dilihat dari atas, dan cara simulasi melatih geraknya. Buka di browser |
 
 Rekaman kamera, gambar latihan, dan contoh suara pilot **tidak ada di sini** karena memuat orang. Jangan menambahkannya ke repository ini. Hasil kalibrasi tersimpan di `config.json` di komputer masing-masing; jangan ikut di-commit.

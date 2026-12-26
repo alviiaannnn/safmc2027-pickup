@@ -184,4 +184,4 @@ Posisi mendarat, arah payload, kecepatan dan selisih roda, selip, keterlambatan 
 
 Melatih ulang detektor (`detector.py latih`) butuh PyTorch dan gambar berlabel, yang tidak ada di sini karena memuat orang.
 
-**Radio ELRS:** kanal 9 dan 10 dikirim bergiliran dengan kanal lain. Mode Hybrid hanya punya 6 tingkat nilai ditambah titik tengah, mode Wide 64 tingkat. Keduanya lulus di simulasi; Wide lebih halus. Mode hanya bisa diganti saat receiver mati.
+**Radio ELRS:** kanal 6 dan 7 dikirim bergiliran dengan kanal lain. Mode Hybrid hanya punya 6 tingkat nilai ditambah titik tengah, mode Wide 64 tingkat. Keduanya lulus di simulasi; Wide lebih halus. Mode hanya bisa diganti saat receiver mati.

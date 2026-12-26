@@ -4,13 +4,13 @@ Panduan memasang semuanya pertama kali di lab, sekitar satu jam. **Baling-baling
 
 ![Susunan alat](susunan.svg)
 
-Singkatnya: kamera drone mengirim gambar ke komputer. Program di komputer mencari clip hitam di payload dan menghitung gerak roda. Perintahnya lewat ESP32 masuk ke radio pilot, dan radio meneruskannya ke roda drone lewat kanal 9 dan 10.
+Singkatnya: kamera drone mengirim gambar ke komputer. Program di komputer mencari clip hitam di payload dan menghitung gerak roda. Perintahnya lewat ESP32 masuk ke radio pilot, dan radio meneruskannya ke roda drone lewat kanal 6 dan 7.
 
 ## Yang dibutuhkan
 
 | Alat | Catatan |
 |---|---|
-| Drone dengan mekanisme roda | Roda sudah bisa digerakkan pilot: kanal 9 maju dan mundur, kanal 10 kiri dan kanan |
+| Drone dengan mekanisme roda | Roda sudah bisa digerakkan pilot: kanal 6 maju dan mundur, kanal 7 kiri dan kanan |
 | Caddx Polar + Vista | Sudah terpasang di drone |
 | Hawkeye HD Box + kabel USB | Penerima video |
 | Laptop Windows, atau Jetson Orin Nano Super + laptop | Syarat laptop ada di [README](../README.md) |
@@ -49,11 +49,13 @@ Sekali saja, di model drone ini:
 
 1. **Model Setup → Trainer mode:** *Master/Jack*.
 2. **Logical Switches → L01:** fungsi *AND*, V1 = sakelar yang akan dipakai sebagai sakelar trainer (posisi nyala), V2 = sakelar arm di posisi **disarm**. Artinya program hanya bisa menggerakkan roda saat motor terbang mati.
-3. **Mixes → CH9:** tambah satu baris. Source *TR1*, weight *100*, switch *L01*, multiplex *Replace*.
-4. **Mixes → CH10:** sama, dengan source *TR2*.
+3. **Mixes → CH6:** tambah satu baris. Source *TR1*, weight *100*, switch *L01*, multiplex *Replace*.
+4. **Mixes → CH7:** sama, dengan source *TR2*. Panduan lama memakai CH9 dan CH10. Bila kedua baris itu sudah pernah dibuat, hapus, karena CH9 sekarang dipakai magnet.
 5. **Jangan** memakai Special Function *Trainer* untuk semua kanal, karena throttle dan arm ikut tertimpa.
 
-Cek: buka halaman **SYS → Trainer**. Saat program berjalan (langkah 6), TR1 dan TR2 harus terisi. Bila tidak 0 saat roda seharusnya diam, tekan *Cal* di halaman itu.
+Cek kanalnya: buka **Channel Monitor** di radio, lalu jalankan roda lurus ke depan dengan tangan. Hanya CH6 yang boleh bergerak. Bila CH7 ikut bergerak, berarti radio yang mencampur maju dan belok. Beri CH6 dan CH7 masing-masing dua baris: *TR1* dengan *Replace*, lalu *TR2* dengan *Add*, dan di salah satu kanal weight *TR2*-nya *-100*.
+
+Cek sambungannya: buka halaman **SYS → Trainer**. Saat program berjalan (langkah 6), TR1 dan TR2 harus terisi. Bila tidak 0 saat roda seharusnya diam, tekan *Cal* di halaman itu.
 
 ## 5. Video
 

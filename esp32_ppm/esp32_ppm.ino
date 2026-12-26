@@ -1,7 +1,7 @@
 /* USB -> PPM untuk jack trainer RadioMaster Pocket. Papan: ESP32-C6 (Arduino core esp32 3.x).
 
    Sambungan : PIN_PPM --- resistor 1k --- ujung (tip) jack 3,5 mm,  GND --- badan (sleeve) jack
-   Radio     : Model > Trainer mode "Master/Jack". TR1 = maju/mundur (untuk CH9), TR2 = kiri/kanan (untuk CH10)
+   Radio     : Model > Trainer mode "Master/Jack". TR1 = maju/mundur (untuk CH6), TR2 = kiri/kanan (untuk CH7)
    Perintah  : $R,<maju>,<kanan>*<cek>\n   nilai -100..100, cek = XOR semua huruf di antara $ dan * (dua digit hex)
                contoh roda diam: $R,0,0*52
 

@@ -68,7 +68,7 @@ class Radio:
                 with s.serial.Serial(s.port, 115200, timeout=0, write_timeout=.2) as p:
                     sisa = b""
                     while True:
-                        u = s.u if time.monotonic() - s.t < .25 else (0., 0.); b = b"R,%d,%d" % (round(100 * u[0]), round(-100 * u[1])); cek = 0          # kanal 10: kanan positif
+                        u = s.u if time.monotonic() - s.t < .25 else (0., 0.); b = b"R,%d,%d" % (round(100 * u[0]), round(-100 * u[1])); cek = 0          # kanal 7: kanan positif
                         for c in b: cek ^= c
                         p.write(b"$%s*%02X\n" % (b, cek)); *baris, sisa = (sisa + p.read(200)).split(b"\n"); sisa = sisa[-60:]
                         for r in baris:

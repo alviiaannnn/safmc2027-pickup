@@ -2,6 +2,7 @@
 
   py -3.11 pickup.py --sim                    coba seluruh alur tanpa alat (drone, kamera, payload tiruan)
   py -3.11 pickup.py --video rekaman.mp4      kotak pada rekaman, roda tidak dikirim
+  py -3.11 pickup.py --simulator              payload di simulator pilot diambil program ini; buka http://127.0.0.1:8080/simulator
   python3 pickup.py --kamera 0 --serial /dev/ttyACM0      misi, dijalankan di Jetson lewat `ssh -L 8080:127.0.0.1:8080 ...` (sama dengan jalankan.bat nomor 3)
 
 Lalu buka http://127.0.0.1:8080 di browser laptop. Dengan #suara di belakang alamat, mikrofon langsung nyala.
@@ -38,12 +39,12 @@ class Video:
 
     def _jalan(s):
         while True:
-            v = s._buka(); dt = 1 / (v.get(cv2.CAP_PROP_FPS) or 30); t = time.monotonic()
+            v = s._buka(); dt = 1 / (v.get(cv2.CAP_PROP_FPS) or 30); t = time.perf_counter()
             while True:
                 ok, f = v.read()
                 if not ok: break
-                if s.berkas: t += dt; time.sleep(max(0, t - time.monotonic()))
-                with s.c: s.f = (time.monotonic(), f); s.c.notify()
+                if s.berkas: t += dt; time.sleep(max(0, t - time.perf_counter()))
+                with s.c: s.f = (time.perf_counter(), f); s.c.notify()       # bukan time.monotonic: di Python 3.11 Windows jam itu hanya berubah tiap 15,6 ms
             v.release(); time.sleep(.5)                           # rekaman diulang dari awal; kamera dicoba dibuka lagi
 
     def ambil(s):
@@ -59,8 +60,8 @@ class Radio:
         s.port, s.u, s.t, s.esp, s.tesp = port, (0., 0.), 0., None, 0.
         if port: import serial; s.serial = serial; threading.Thread(target=s._jalan, daemon=True).start()
 
-    def __call__(s, maju, kiri): s.u, s.t = (maju, kiri), time.monotonic()
-    def status(s): return s.esp if time.monotonic() - s.tesp < 1 else None       # 2 aktif, 1 netral, 0 pulsa berhenti, None tidak tersambung
+    def __call__(s, maju, kiri): s.u, s.t = (maju, kiri), time.perf_counter()
+    def status(s): return s.esp if time.perf_counter() - s.tesp < 1 else None       # 2 aktif, 1 netral, 0 pulsa berhenti, None tidak tersambung
 
     def _jalan(s):
         while True:
@@ -68,13 +69,37 @@ class Radio:
                 with s.serial.Serial(s.port, 115200, timeout=0, write_timeout=.2) as p:
                     sisa = b""
                     while True:
-                        u = s.u if time.monotonic() - s.t < .25 else (0., 0.); b = b"R,%d,%d" % (round(100 * u[0]), round(-100 * u[1])); cek = 0          # kanal 7: kanan positif
+                        u = s.u if time.perf_counter() - s.t < .25 else (0., 0.); b = b"R,%d,%d" % (round(100 * u[0]), round(-100 * u[1])); cek = 0          # kanal 7: kanan positif
                         for c in b: cek ^= c
                         p.write(b"$%s*%02X\n" % (b, cek)); *baris, sisa = (sisa + p.read(200)).split(b"\n"); sisa = sisa[-60:]
                         for r in baris:
-                            if r.startswith(b"S,") and r[2:3].isdigit(): s.esp, s.tesp = int(r[2:3]), time.monotonic()
+                            if r.startswith(b"S,") and r[2:3].isdigit(): s.esp, s.tesp = int(r[2:3]), time.perf_counter()
                         time.sleep(.025)
             except (OSError, s.serial.SerialException): time.sleep(.5)        # kabel tercabut: coba sambung lagi
+
+
+class Simulator(Video):
+    """Simulator pilot (SIMULATOR.html) sebagai kamera dan roda. Halamannya mengirim tiap gambar FPV ke /simulator; jawabannya denyut kanal 6 dan 7, sama dengan yang dibuat ESP32, dan kotak untuk digambar di sana."""
+    UNDUH = "Unduh dari https://github.com/alviiaannnn/safmc2027-simulator/releases/latest, lalu taruh di folder program ini."
+
+    def __init__(s, cfg, siar, berkas=""):
+        F = [berkas] if berkas else [os.path.join(DIR, "SIMULATOR.html"), os.path.join(DIR, "..", "simulator", "SIMULATOR.html"), os.path.join(DIR, "..", "SIMULATOR.html"), os.path.expanduser("~/Downloads/SIMULATOR.html")]; F = next(filter(os.path.exists, F), None)
+        if not F: sys.exit("SIMULATOR.html tidak ditemukan. " + s.UNDUH)
+        with open(F, "rb") as f: html = f.read()
+        if b"window.PICKUP" not in html: sys.exit(f"{os.path.abspath(F)} versi lama, belum bisa disambung. " + s.UNDUH)
+        k = cfg["kamera"]; P = dict(lensa=[960 / math.radians(k["fov_deg"]), 0, 0, .75 * k["pusat_px"][0], .75 * k["pusat_px"][1]], tunduk=k["tunduk_deg"], tinggi=k["tinggi_mm"] / 1000)      # kamera simulator disamakan dengan config.json; lensanya dihitung untuk gambar 960x540
+        s.html = html.replace(b"<head>", b"<head><script>window.PICKUP=" + json.dumps(P).encode() + b"</script>", 1); s.siar, s.c, s.f, s.i = siar, threading.Condition(), None, count(); s.u, s.t = (0., 0.), 0.; s.derau = np.random.default_rng(0).integers(0, 7, (4, 720, 1280, 3), np.uint8)
+
+    __call__ = Radio.__call__
+    def status(s): return 2
+
+    def terima(s, b):
+        """Satu gambar JPEG dari halaman simulator. Diberi derau halus seperti kamera sungguhan: tanpa itu, gambar drone yang diam selalu persis sama dan dikira video beku."""
+        f = cv2.imdecode(np.frombuffer(b, np.uint8), 1) if b else None
+        if f is None: return None
+        f = cv2.add(f if f.shape[:2] == (720, 1280) else cv2.resize(f, (1280, 720)), s.derau[next(s.i) % 4])
+        with s.c: s.f = (time.perf_counter(), f); s.c.notify()
+        u = s.u if time.perf_counter() - s.t < .25 else (0., 0.); return json.dumps(dict(s.siar.d, kanal=[round(1500 + 400 * u[0]), round(1500 - 400 * u[1])])).encode()
 
 
 class Lacak:
@@ -102,24 +127,26 @@ class Lacak:
 
 
 class Siar:
-    """Pesan terbaru (gambar + kotak jadi satu, supaya selalu cocok) untuk semua browser yang terbuka. JPEG dibuat di utas sendiri supaya kendali tidak menunggu."""
+    """Pesan terbaru (gambar + kotak jadi satu, supaya selalu cocok) untuk semua browser yang terbuka. JPEG dibuat di utas sendiri supaya kendali tidak menunggu.
+    n: banyaknya halaman yang terbuka. Halaman simulator dihitung sejak awal lewat tetap=1; ia mengambil d, tanpa gambar."""
 
-    def __init__(s): s.c, s.k, s.b, s.n, s.baru = threading.Condition(), 0, b"", 0, queue.Queue(1); threading.Thread(target=s._jalan, daemon=True).start()
+    def __init__(s, tetap=0): s.c, s.k, s.b, s.n, s.tetap, s.d, s.baru = threading.Condition(), 0, b"", tetap, tetap, {}, queue.Queue(1); threading.Thread(target=s._jalan, daemon=True).start()
 
     def __call__(s, d, im=None):
+        s.d = dict(d)
         try: s.baru.put_nowait((d, im))
         except queue.Full: pass                                  # gambar sebelumnya masih dibuat: lewati yang ini
 
     def _jalan(s):
         while True:
             d, im = s.baru.get()
-            if im is not None: d["img"] = base64.b64encode(cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 70])[1]).decode()
+            if im is not None and s.n > s.tetap: d["img"] = base64.b64encode(cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 70])[1]).decode()
             b = b"data: " + json.dumps(d, separators=(",", ":")).encode() + b"\n\n"
             with s.c: s.b, s.k = b, s.k + 1; s.c.notify_all()
 
 
 def jalan(cfg, sumber, det, radio, siar, perintah, simpan=simpan_config, terus=lambda: True):
-    kam = Kamera(cfg); odo = Odometri(kam, cfg["kamera"]["stik_px"]); K = Kendali(cfg); R = Roda(cfg); L = Lacak(kam); rencana, tunggu, dengar = [], 0., {}; kal = lama = None; tutup = []; fps = ms = 0.; ta = hidup = time.monotonic(); sambil = ThreadPoolExecutor(1)
+    kam = Kamera(cfg); odo = Odometri(kam, cfg["kamera"]["stik_px"]); K = Kendali(cfg); R = Roda(cfg); L = Lacak(kam); rencana, tunggu, dengar = [], 0., {}; kal = lama = None; tutup = []; fps = ms = 0.; ta = hidup = time.perf_counter(); sambil = ThreadPoolExecutor(1)
     urutan = lambda k: math.hypot(*k["xy"]) + 300 * abs(math.atan2(k["xy"][1], k["xy"][0])); warna = lambda k: "hijau" if k.get("hijau", 0) > .5 else "merah"
     dekat = lambda B, z: min(B, key=lambda k: math.hypot(k["xy"][0] - z[0], k["xy"][1] - z[1]), default=None)
 
@@ -180,7 +207,7 @@ def jalan(cfg, sumber, det, radio, siar, perintah, simpan=simpan_config, terus=l
         except ValueError as e: u, kal, K.pesan = (0., 0.), None, f"Kalibrasi gagal: {e}"
         u = R(u); radio(*u); tutup = [(*k["xy"], None) for k in L.T.values()] + ([K.z] if K.z else [])        # payload yang harus diabaikan saat membaca gerak lantai
 
-        now = time.monotonic(); fps = 1 / (.9 / max(fps, 1) + .1 * (now - ta)); ta = now
+        now = time.perf_counter(); fps = 1 / (.9 / max(fps, 1) + .1 * (now - ta)); ta = now
         if siar.n:
             z = K.z if K.langkah in ("DEKATI", "PERIKSA") else None; pil = dekat(L.T.values(), z) if z else None; pil = pil if pil and math.hypot(pil["xy"][0] - z[0], pil["xy"][1] - z[1]) < 150 else None
             saran = min((k for k in L.T.values() if k["depan"] > .6), key=urutan, default=None) if K.langkah == "SIAGA" and not all(K.isi.values()) else None; kotak = []
@@ -191,7 +218,7 @@ def jalan(cfg, sumber, det, radio, siar, perintah, simpan=simpan_config, terus=l
         ms += .1 * (1000 * (time.perf_counter() - t1) - ms)
 
 
-def layani(host, port, siar, perintah, telinga):
+def layani(host, port, siar, perintah, telinga, sim=None):
     with open(os.path.join(DIR, "index.html"), "rb") as f: html = f.read()
 
     class Web(BaseHTTPRequestHandler):
@@ -202,6 +229,7 @@ def layani(host, port, siar, perintah, telinga):
 
         def do_GET(s):
             if s.path == "/": s._kepala(200, "text/html; charset=utf-8"); s.wfile.write(html)
+            elif s.path == "/simulator" and sim: s._kepala(200, "text/html; charset=utf-8"); s.wfile.write(sim.html)
             elif s.path == "/aliran":
                 s._kepala(200, "text/event-stream"); siar.n += 1; k = siar.k          # hanya pesan baru: pesan terakhir sebelum halaman ditutup sudah basi
                 try:
@@ -214,8 +242,11 @@ def layani(host, port, siar, perintah, telinga):
             else: s._kepala(404)
 
         def do_POST(s):
-            n = int(s.headers.get("Content-Length") or 0)
-            if s.headers.get("X-Pickup") != "1" or not 0 <= n < (20000 if s.path == "/suara" else 1000): return s._kepala(403)      # halaman lain di browser tidak bisa mengirim perintah
+            n = int(s.headers.get("Content-Length") or 0); foto = sim and s.path == "/simulator"
+            if s.headers.get("X-Pickup") != "1" or not 0 <= n < (4000000 if foto else 20000 if s.path == "/suara" else 1000): return s._kepala(403)      # halaman lain di browser tidak bisa mengirim perintah
+            if foto:
+                try: b = sim.terima(s.rfile.read(n)); s._kepala(200 if b else 400, "application/json"); return s.wfile.write(b or b"")
+                except OSError: return                                                            # tab simulator ditutup di tengah pengiriman
             if s.path == "/suara": telinga(s.rfile.read(n // 2 * 2)); return s._kepala(204)       # potongan suara mikrofon, 16 bit 16 kHz
             try: d = json.loads(s.rfile.read(n) or b"{}")
             except ValueError: return s._kepala(400)
@@ -229,11 +260,13 @@ def layani(host, port, siar, perintah, telinga):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); g = a.add_mutually_exclusive_group(required=True)
-    g.add_argument("--sim", action="store_true"); g.add_argument("--video"); g.add_argument("--kamera", type=int)
+    g.add_argument("--sim", action="store_true"); g.add_argument("--video"); g.add_argument("--kamera", type=int); g.add_argument("--simulator", nargs="?", const="", metavar="SIMULATOR.html", help="simulator pilot di browser sebagai drone dan kamera")
     a.add_argument("--serial", help="port ESP32, misalnya COM5 atau /dev/ttyACM0"); a.add_argument("--host", default="127.0.0.1"); a.add_argument("--port", type=int, default=8080); a.add_argument("--jenis", default="kubus", choices=["kubus", "bola", "beanbag"], help="payload untuk --sim"); a = a.parse_args()
-    cfg = baca_config(); siar, perintah = Siar(), queue.Queue(); simpan = simpan_config
+    cfg = baca_config(); sim = None; siar, perintah = Siar(int(a.simulator is not None)), queue.Queue(); simpan = simpan_config
     if a.sim: from sim import KameraSim; sumber = det = KameraSim(cfg, a.jenis); radio = sumber; simpan = lambda c: print("mode simulasi: hasil kalibrasi tidak disimpan")
+    elif a.simulator is not None:                                # drone di simulator memakai ukuran rancangan dan kalibrasi rodanya sendiri, bukan angka drone asli
+        from sim import awal; cfg = awal(cfg, "v17"); cfg["kamera"].update(geser_kiri_mm=0, arah_deg=0); cfg["roda"].update(maju_mm_s=279., putar_deg_s=60., latensi_s=.28, nyala_mati=False, belok_deg_per_m=0.); sumber = radio = sim = Simulator(cfg, siar, a.simulator); det = Detektor(); simpan = lambda c: print("mode simulator: hasil kalibrasi tidak disimpan")
     else: sumber, det, radio = Video(a.video if a.video else a.kamera), Detektor(), Radio(a.serial if a.kamera is not None else None); print("Detektor:", det.nama)
-    from suara import Telinga; layani(a.host, a.port, siar, perintah, Telinga(lambda d: perintah.put(("suara", d)))); print(f"Buka http://{a.host}:{a.port}   (Ctrl+C untuk berhenti)", flush=True)
+    from suara import Telinga; layani(a.host, a.port, siar, perintah, Telinga(lambda d: perintah.put(("suara", d))), sim); print(f"Buka http://{a.host}:{a.port}{'/simulator' if sim else ''}   (Ctrl+C untuk berhenti)", flush=True)
     try: jalan(cfg, sumber, det, radio, siar, perintah, simpan)
     except KeyboardInterrupt: radio(0., 0.); time.sleep(.1)

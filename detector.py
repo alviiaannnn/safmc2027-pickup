@@ -86,25 +86,83 @@ def buat_net():
 
 
 def muat(dirs, bagian):
-    """bagian: 'latih' atau 'uji'. Label: {frame: {"clip": [{"q": 4 sudut, "depan": 0/1}], "abaikan": [[x0,y0,x1,y1]], "uji": 0/1}}"""
-    L = json.load(open(os.path.join(dirs, "label.json"))); X = []
+    """bagian: 'latih' atau 'uji'. Label: {frame: {"clip": [{"q": 4 sudut, "depan": 0/1}], "abaikan": [[x0,y0,x1,y1]], "uji": 0/1, "grup": rekaman lain}}.
+    Yang bergrup direkam kamera lain di arena sungguhan: lantainya sudah karpet bersilang lakban, jadi tidak diganti lagi oleh lantai()."""
+    from kamera import Kamera; from kendali import baca_config
+    kam = Kamera(baca_config()); L = json.load(open(os.path.join(dirs, "label.json"))); X = []
     for k, d in L.items():
         if bool(d.get("uji")) != (bagian == "uji"): continue
         im = cv2.resize(cv2.imread(os.path.join(dirs, d.get("file", k + ".jpg"))), (W, H), interpolation=cv2.INTER_AREA)
         ig = np.zeros((H, W), np.uint8)
         for x0, y0, x1, y1 in d.get("abaikan", []): ig[int(y0 / SY):int(y1 / SY) + 1, int(x0 / SX):int(x1 / SX) + 1] = 1
-        X.append((k, im, [(np.array(c["q"], np.float32) / [SX, SY], int(c.get("depan", 1))) for c in d["clip"]], ig))
+        P = None if "grup" in d else (kam, [p for c in d["clip"] if (p := letak(kam, np.array(c["q"], float), c.get("depan", 1)))])
+        X.append((k, im, [(np.array(c["q"], np.float32) / [SX, SY], int(c.get("depan", 1))) for c in d["clip"]], ig, P))
     return X
+
+
+def letak(kam, q, depan):                   # clip -> letak payload di lantai: x, y, arah hadap (None bila dilihat dari samping), mm
+    if depan: p, e = kam.pose(q); return (p[0], p[1], p[2]) if e < max(4., .1 * np.linalg.norm(q[0] - q[3])) and 60 < p[0] < 2000 else None
+    x, y, _ = kam.kasar(q); return (x, y, None) if 60 < x < 2000 else None
+
+
+DERAU = []
+
+
+KOSONG = 14, 118, 17, 72                    # tatakan beanbag: depan, belakang, setengah lebar, tinggi, mm dari muka clip
+
+
+def kosong(o, ke, x, yy, v, r, derau):
+    """Tatakan beanbag yang isinya sudah diambil: alas, punggung, dan dua dinding. Dalamnya gelap dan sebesar clip, jadi tanpa contoh ini dikira clip yang tertinggal."""
+    a, b, l, h = KOSONG; c = np.array([(34, 16, 125.), (69, 122, 15.)])[r.integers(2)] * r.uniform(.5, 1.6) + r.normal(0, 8, 3); gelap = r.uniform(.12, .7)
+    s, t = -x * np.cos(v) - yy * np.sin(v), x * np.sin(v) - yy * np.cos(v)          # letak kamera di sumbu tatakan
+    K = [([(b, -l, 3), (b, l, 3), (b, l, h), (b, -l, h)], s < b)] + [([(b, w, 3), (a, w, 3), (a, w, h), (b, w, h)], abs(t) < l or t * w < 0) for w in (l, -l)]; K.sort(key=lambda k: -np.hypot(*(np.mean(k[0], 0)[:2] - (s, t))))
+    for q, dalam in [([(a, -l, 3), (b, -l, 3), (b, l, 3), (a, l, 3)], True)] + K:
+        u = ke(np.array(q, float), x, yy, v); m = np.zeros(o.shape[:2], np.uint8); cv2.fillPoly(m, [u], 1, cv2.LINE_8, 3); m = m > 0; o[m] = np.clip(c * (gelap * r.uniform(.7, 1.4) if dalam else r.uniform(.7, 1.1)) + derau[m][:, None] * r.uniform(0, 4), 0, 255)
+        if q[2][2] > 3: cv2.polylines(o, [u[1:] if q[0][1] == -l and q[1][1] == l else u[2:]], False, [float(z) for z in r.uniform(110, 235) * np.ones(3)], 1, cv2.LINE_AA, 3)
+
+
+def lantai(y, M, C, kam, P, r):
+    """Lantai arena di atas foto mat merah: karpet, tatakan kosong, dan silang lakban di bawah payload, dilihat dari kamera yang sama. P: letak payload dari letak(), C: clipnya.
+    Batang penuntun hijau tetap di depan semuanya: lengan lakban yang terpotong batang itu tampak seperti clip."""
+    if not DERAU:                           # peta derau halus (serat), sedang (kerut), dan kasar (noda, kilap); dibuat sekali
+        z = np.random.default_rng(0)
+        for v in (.7, 2.5, 9.): g = cv2.GaussianBlur(z.normal(0, 1, (600, 900)).astype(np.float32), (0, 0), v); DERAU.append(g / g.std())
+    h, w = y.shape[:2]; i, j = r.integers(600 - h), r.integers(900 - w); a, b, c = [d[i:i + h, j:j + w] for d in DERAU]; klip = np.zeros((h, w), np.uint8); o = y.astype(np.float32)
+    for q, _ in C: u = q @ M[:, :2].T + M[:, 2]; cv2.fillConvexPoly(klip, np.round((u.mean(0) + (u - u.mean(0)) * 1.2) * 8).clip(-3e4, 3e4).astype(np.int32), 1, cv2.LINE_8, 3)
+    tutup = klip.copy()
+    def ke(X, x, yy, v): n, m = np.cos(v), np.sin(v); return np.round(((kam.piksel(np.c_[x + n * X[:, 0] - m * X[:, 1], yy + m * X[:, 0] + n * X[:, 1], X[:, 2]]) / [SX, SY]) @ M[:, :2].T + M[:, 2]) * 8).clip(-3e4, 3e4).astype(np.int32)
+    for x, yy, v in P:                      # badan payload tidak ikut diganti, dan menutupi silang di belakangnya
+        l = np.array([(s, t, z) for s in (-4, 118) for t in (-36, 36) for z in (0, 108)] if v is not None else [(75 * np.cos(t), 75 * np.sin(t), z) for t in np.arange(0, 6.2, .5) for z in (0, 108)], float)
+        cv2.fillConvexPoly(tutup, cv2.convexHull(ke(l, x, yy, v or 0.)), 1, cv2.LINE_8, 3)
+    if r.random() < .6:                     # mat merah jadi karpet
+        H = cv2.cvtColor(y, cv2.COLOR_BGR2HSV); m = (((H[..., 0] < 12) | (H[..., 0] > 165)) & (H[..., 1] > 100)).astype(np.uint8); m = cv2.morphologyEx(cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8)), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        m[(tutup if r.random() < .5 else klip) > 0] = 0                         # payload merah tetap merah; selebihnya ikut diganti, supaya sisa mat di sekitar payload tidak jadi petunjuk
+        g = r.uniform(.1, .6) * o.mean(2) + r.uniform(15, 130) + a * r.uniform(2, 16) + b * r.uniform(0, 8) + c * r.uniform(0, 14); t = 1 + r.normal(0, .04 if r.random() < .7 else .3, 3); m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), .8)[..., None]; o = o * (1 - m) + m * g[..., None] * t
+    T_ = []
+    for _ in range(12 if r.random() < .5 else 0):                                # tatakan kosong di tempat yang tidak ada payload-nya, di dalam potongan gambar ini. Lebih sering dekat: di sanalah program memeriksa apakah payload tertinggal
+        x = 110 + 690 * r.random() ** 1.6; yy = x * r.uniform(-.8, .8); v = np.arctan2(yy, x) + r.normal(0, .35); u = ke(np.array([(s, t, z) for s in KOSONG[:2] for t in (-KOSONG[2], KOSONG[2]) for z in (0, KOSONG[3])], float), x, yy, v); e = u.reshape(-1, 2).mean(0) / 8; m = np.zeros((h, w), np.uint8); cv2.fillConvexPoly(m, cv2.convexHull(u), 1, cv2.LINE_8, 3)
+        if 0 < e[0] < w and 0 < e[1] < h and len(T_) < 2 and not (m & tutup).any(): kosong(o, ke, x, yy, v, r, a); tutup |= m; T_.append((x, yy, v))
+    S_ = [(x + r.normal(60 * np.cos(v), 12), yy + r.normal(60 * np.sin(v), 12), v) if v is not None else (x + r.normal(0, 25), yy + r.normal(0, 25), r.uniform(0, 3)) for x, yy, v in P + T_ if r.random() < .85]
+    S_ += [(x := 80 + 920 * r.random() ** 2, x * r.uniform(-.9, .9), r.uniform(0, 3)) for _ in range(r.integers(0, 4))]                                      # silang dan sobekan tanpa payload, lebih sering dekat
+    warna = r.uniform(4, 50) * np.ones(3) if (k := r.random()) < .75 else np.array([r.uniform(20, 60), r.uniform(15, 50), r.uniform(120, 230)]) if k < .85 else r.uniform(0, 255, 3)
+    pj, lb = r.uniform(150, 480), r.uniform(22, 75); L_ = [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)]; L_ = np.concatenate([np.linspace(L_[z], L_[(z + 1) % 4], 8, endpoint=False) for z in range(4)]); m = np.zeros((h, w), np.uint8)
+    for x, yy, v in S_:
+        d = r.normal(np.pi / 4, .1) if r.random() < .8 else 0.
+        for z in (0., np.pi / 2)[:1 + (r.random() < .9)]:
+            q = L_ * [pj * r.uniform(.7, 1.15), lb * r.uniform(.85, 1.15)] + r.normal(0, 1.5, L_.shape); cv2.fillPoly(m, [ke(np.c_[q @ [[np.cos(d + z), np.sin(d + z)], [-np.sin(d + z), np.cos(d + z)]], np.zeros(32)], x, yy, v)], 1, cv2.LINE_8, 3)
+    m[tutup > 0] = 0; m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), r.uniform(.5, 1.))[..., None]; g = np.clip((b * .7 + c * .5) * r.uniform(0, 60) - r.uniform(0, 70), 0, 170) + a * r.uniform(0, 5)     # kilap di kerutan
+    o = np.clip(o * (1 - m) + m * (warna + g[..., None]), 0, 255).astype(np.uint8); m = (y[..., 1] > 140) & (y[..., 1] > 1.2 * np.maximum(y[..., 0].astype(float), y[..., 2])); o[m] = y[m]; return o
 
 
 def contoh(X, r, cw=320, ch=224):
     """Satu potongan latihan acak beserta targetnya."""
-    k, im, C, ig = X[r.integers(len(X))]
+    k, im, C, ig, P = X[r.integers(len(X))]
     if C and r.random() < .85: q = C[r.integers(len(C))][0]; c = q.mean(0); h = np.linalg.norm(q[0] - q[3])
     else: c = np.array([r.uniform(0, W), r.uniform(0, H)]); h = 40.
     s = np.exp(r.uniform(np.log(.6), np.log(1.7))); s = min(s, 190 / max(h, 1.)); a = np.radians(r.normal(0, 4)); f = -1. if r.random() < .5 else 1.
     R = s * np.array([[f * np.cos(a), -np.sin(a)], [f * np.sin(a), np.cos(a)]]); t = np.array([r.uniform(.12, .88) * cw, r.uniform(.12, .88) * ch]) - R @ c; M = np.c_[R, t]
     y = cv2.warpAffine(im, M, (cw, ch), flags=cv2.INTER_LINEAR if s > .8 else cv2.INTER_AREA, borderMode=cv2.BORDER_CONSTANT, borderValue=tuple(int(v) for v in r.integers(0, 255, 3)))
+    if P is not None and r.random() < .6: y = lantai(y, M, C, *P, r)
     g = cv2.warpAffine(ig, M, (cw, ch), flags=cv2.INTER_NEAREST, borderValue=0); g = cv2.dilate(g, np.ones((9, 9), np.uint8))[S // 2::S, S // 2::S]
     # warna: terang/gelap, kontras, warna mat (kadang diputar jauh supaya mat biru juga dikenali)
     hsv = cv2.cvtColor(y, cv2.COLOR_BGR2HSV).astype(np.float32); hsv[..., 0] = (hsv[..., 0] + (r.uniform(0, 180) if r.random() < .35 else r.normal(0, 5))) % 180
@@ -135,13 +193,13 @@ def contoh(X, r, cw=320, ch=224):
 
 def latih(data, keluar, menit=20., awal=None, bs=16):
     import torch, torch.nn.functional as Fn, threading, queue
-    torch.manual_seed(0); X = muat(data, "latih"); net = buat_net().to(memory_format=torch.channels_last)
+    torch.manual_seed(0); X = muat(data, "latih"); A = [x for x in X if x[4] is None]; net = buat_net().to(memory_format=torch.channels_last)
     if awal: net.load_state_dict(torch.load(awal))
     print(f"{len(X)} frame, {sum(len(x[2]) for x in X)} clip, {sum(p.numel() for p in net.parameters())/1e6:.2f} juta parameter", flush=True)
     opt = torch.optim.AdamW(net.parameters(), 1e-7, weight_decay=1e-3); qu = queue.Queue(6); stop = []
     def isi(seed):
         r = np.random.default_rng(seed)
-        while not stop: qu.put([torch.from_numpy(np.stack(z)) for z in zip(*[contoh(X, r) for _ in range(bs)])])
+        while not stop: qu.put([torch.from_numpy(np.stack(z)) for z in zip(*[contoh(A if A and r.random() < .3 else X, r) for _ in range(bs)])])      # 30% dari arena sungguhan, walau gambarnya lebih sedikit
     for s in (1, 2): threading.Thread(target=isi, args=(s,), daemon=True).start()
     t0 = time.time(); T = menit * 60; it = 0; av = np.zeros(2); lr0 = 2e-3 if not awal else 1e-3; ema = {k: v.clone() for k, v in net.state_dict().items()}
     while (f := (time.time() - t0) / T) < 1:
@@ -166,18 +224,19 @@ def ekspor(net, keluar):
 
 
 def uji(data, onnx, thr=.35):
-    D = Detektor(onnx, thr); L = json.load(open(os.path.join(data, "label.json"))); n = hit = fp = near = nearhit = 0; E, Fr, dt, arah = [], [], [], []
-    for k, d in L.items():
-        if not d.get("uji"): continue
-        im = cv2.imread(os.path.join(data, d.get("file", k + ".jpg"))); t = time.perf_counter(); R = D(im); dt.append(time.perf_counter() - t); G = [np.array(c["q"]) for c in d["clip"]]; used = set(); Fr.append(k)
-        for gi, g in sorted(enumerate(G), key=lambda z: -np.linalg.norm(z[1][0] - z[1][3])):
-            h = np.linalg.norm(g[0] - g[3]); best = min(((np.linalg.norm(r["q"].mean(0) - g.mean(0)), i) for i, r in enumerate(R) if i not in used), default=(1e9, -1)); ok = best[0] < max(8, .3 * h); n += 1; hit += ok
-            if gi == max(range(len(G)), key=lambda z: np.linalg.norm(G[z][0] - G[z][3])): near += 1; nearhit += ok
-            if ok:
-                used.add(best[1]); arah.append((R[best[1]]["depan"] > .5) == bool(d["clip"][gi].get("depan", 1)))
-                if d["clip"][gi].get("depan", 1): E.append((h, np.linalg.norm(R[best[1]]["q"] - g, axis=1).mean() / h))
-        ab = d.get("abaikan", []); fp += sum(not any(x0 - 6 <= r["q"][:, 0].mean() <= x1 + 6 and y0 - 6 <= r["q"][:, 1].mean() <= y1 + 6 for x0, y0, x1, y1 in ab) for i, r in enumerate(R) if i not in used)
-    E = np.array(E); print(f"{len(Fr)} frame uji | clip ketemu {hit}/{n} = {100*hit/max(n,1):.1f}% | clip terbesar per frame {100*nearhit/max(near,1):.1f}% | kotak salah {fp/max(len(Fr),1):.3f} per frame | depan/samping benar {100*np.mean(arah):.1f}% | galat sudut median {100*np.median(E[:,1]):.1f}% dan p90 {100*np.percentile(E[:,1],90):.1f}% dari tinggi clip | {1e3*np.median(dt):.0f} ms per frame ({D.nama})")
+    D = Detektor(onnx, thr); L = json.load(open(os.path.join(data, "label.json"))); L = {k: d for k, d in L.items() if d.get("uji")}
+    for grup in dict.fromkeys(d.get("grup", "rekaman tim") for d in L.values()):
+        n = hit = fp = near = nearhit = 0; E, dt, arah = [], [], []; F = [(k, d) for k, d in L.items() if d.get("grup", "rekaman tim") == grup]
+        for k, d in F:
+            im = cv2.imread(os.path.join(data, d.get("file", k + ".jpg"))); t = time.perf_counter(); R = D(im); dt.append(time.perf_counter() - t); G = [np.array(c["q"]) for c in d["clip"]]; used = set()
+            for gi, g in sorted(enumerate(G), key=lambda z: -np.linalg.norm(z[1][0] - z[1][3])):
+                h = np.linalg.norm(g[0] - g[3]); best = min(((np.linalg.norm(r["q"].mean(0) - g.mean(0)), i) for i, r in enumerate(R) if i not in used), default=(1e9, -1)); ok = best[0] < max(8, .3 * h); n += 1; hit += ok
+                if gi == max(range(len(G)), key=lambda z: np.linalg.norm(G[z][0] - G[z][3])): near += 1; nearhit += ok
+                if ok:
+                    used.add(best[1]); arah.append((R[best[1]]["depan"] > .5) == bool(d["clip"][gi].get("depan", 1)))
+                    if d["clip"][gi].get("depan", 1): E.append((h, np.linalg.norm(R[best[1]]["q"] - g, axis=1).mean() / h))
+            ab = d.get("abaikan", []); fp += sum(not any(x0 - 6 <= r["q"][:, 0].mean() <= x1 + 6 and y0 - 6 <= r["q"][:, 1].mean() <= y1 + 6 for x0, y0, x1, y1 in ab) for i, r in enumerate(R) if i not in used)
+        E = np.array(E or [(1., np.nan)]); print(f"{grup}: {len(F)} frame uji | clip ketemu {hit}/{n} = {100*hit/max(n,1):.1f}% | clip terbesar per frame {100*nearhit/max(near,1):.1f}% | kotak salah {fp/max(len(F),1):.3f} per frame | depan/samping benar {100*np.mean(arah or [np.nan]):.1f}% | galat sudut median {100*np.median(E[:,1]):.1f}% dan p90 {100*np.percentile(E[:,1],90):.1f}% dari tinggi clip | {1e3*np.median(dt):.0f} ms per frame ({D.nama})")
 
 
 if __name__ == "__main__":

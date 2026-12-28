@@ -25,6 +25,7 @@ Cukup sekali per laptop, sekitar 5 menit; lebih lama bila internetnya lambat (un
 | 5 Unggah program ESP32 | Sekali per papan, tidak perlu Arduino IDE |
 | 6 Ganti ukuran drone | Drone baru atau drone lama |
 | 7 Periksa pemasangan | Mengecek program dan kecepatan laptop |
+| 8 Simulator pilot | Terbang di simulator 3D, lalu program ini yang mengambil payload di sana. [Caranya](#latihan-bersama-simulator-pilot) |
 
 Laptop untuk misi: minimal setara Intel Core i3 generasi 11 dengan RAM 8 GB, dan program lain ditutup. Menu 7 memberi tahu bila laptopnya terlalu lambat. Simulasi jalan di laptop apa pun.
 
@@ -43,6 +44,24 @@ Laptop untuk misi: minimal setara Intel Core i3 generasi 11 dengan RAM 8 GB, dan
 4. Sesudah payload dijatuhkan, klik tombol bay supaya kembali "kosong".
 
 **Lewat suara** (Chrome atau Edge): klik "Mikrofon", lalu ucapkan "kiri merah kanan hijau". Artinya beanbag merah diambil dulu ke bay kiri, lalu yang hijau ke bay kanan. Suara pilot harus direkam dulu: "Kalibrasi dan suara" → "Rekam contoh suara". Suara orang lain ditolak.
+
+## Latihan bersama simulator pilot
+
+Pilot terbang di [simulator pilot](https://github.com/alviiaannnn/safmc2027-simulator). Program ini melihat gambar FPV-nya dan mengemudikan rodanya, sama seperti di drone asli. Drone, ESP32, dan Hawkeye Box tidak dipakai. Pilot memakai radio lewat USB atau keyboard.
+
+1. [Unduh SIMULATOR.html](https://github.com/alviiaannnn/safmc2027-simulator/releases/latest/download/SIMULATOR.html). Biarkan di folder Unduhan (Downloads), atau taruh di folder ini.
+2. Pilih menu 8. Simulatornya terbuka sendiri di browser.
+3. Pilih latihan atau misi, terbang, lalu mendarat di dekat payload.
+4. **Klik kotaknya**, atau tekan nomornya. Program mengemudikan roda sampai payload menempel, lalu pilot terbang lagi. Dengan radio, matikan arm dulu; di keyboard motor mati sendiri.
+5. **Ambil alih** kapan saja: tekan X, atau gerakkan kendali roda (tombol I K J L, atau di radio).
+
+Bedanya dengan drone asli:
+
+- Di drone asli, mengambil alih berarti mematikan sakelar trainer.
+- Di simulator, tanda bay terisi atau kosong diperbarui sendiri. Di drone asli, klik tombol bay sesudah payload dijatuhkan.
+- Hasil kalibrasi di mode ini tidak disimpan, supaya angka drone asli tidak tertimpa.
+
+Untuk memakai perintah suara, buka <http://127.0.0.1:8080> di jendela kedua di samping simulator, lalu nyalakan mikrofonnya di sana. Setelan radio dan nilai latihan di mode ini terpisah dari `SIMULATOR.html` yang dibuka langsung.
 
 ## Misi di lab
 
@@ -73,8 +92,10 @@ Ikuti [docs/SETUP.md](docs/SETUP.md) dari awal sampai akhir untuk pertama kali. 
 | Roda berputar terbalik | Tukar dua kabel motornya, atau balik arah kanalnya di radio |
 | Bola macet di mulut bay | Tatakan lama lebarnya 94,4 mm, hampir selebar bay, jadi terjepit bila drone miring. Luruskan drone, atau cetak tatakan baru yang bulat 91 mm: [unduh Tatakan_bola_91.stl](https://github.com/alviiaannnn/safmc2027-pickup/raw/main/Tatakan_bola_91.stl) |
 | Kubus terdorong jatuh dari tatakannya | Ulangi kalibrasi posisi bay, lalu letakkan drone lebih lurus ke kubusnya |
-| Tertulis "Berhasil", tetapi payload-nya tertinggal | Lihat videonya sebelum terbang. Klik tombol bay supaya kembali "kosong", lalu pilih payload-nya lagi |
+| Tertulis "Berhasil", tetapi payload-nya tertinggal | Biasanya kubus atau bola yang terguling, karena clip-nya tidak terlihat. Lihat videonya sebelum terbang. Klik tombol bay supaya kembali "kosong", lalu pilih payload-nya lagi |
 | "Gambar terlalu jarang" saat kalibrasi | Tutup program lain, lalu ulangi |
+| Menu 8: "versi lama, belum bisa disambung" | Unduh lagi `SIMULATOR.html`, lalu ganti berkas yang lama |
+| Menu 8: gambar patah-patah, atau kotaknya terlambat | Simulator dan program ini berbagi laptop. Tutup program lain, lalu pilih mutu Rendah di halaman Layar simulator |
 | Suara pilot sering ditolak | Pakai headset dekat mulut, dan rekam contoh dengan headset itu |
 
 ## Isi folder

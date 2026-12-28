@@ -6,7 +6,7 @@ Untuk yang ingin memahami, menguji, atau mengembangkan programnya. Cara memasang
 
 | Bagian | Tugas | Dilatih dengan |
 |---|---|---|
-| Detektor clip (`detector.py`): jaringan kecil khusus, 0,76 juta parameter | Menemukan binder clip dan 4 sudutnya | 2.241 gambar dari kamera drone |
+| Detektor clip (`detector.py`): jaringan kecil khusus, 0,76 juta parameter | Menemukan binder clip dan 4 sudutnya | 2.875 gambar dari kamera drone tim dan rekaman arena 2026. Sebagian lantainya digambar ulang menjadi karpet dengan silang lakban, sebagian diberi tatakan kosong |
 | Pengukur posisi (`kamera.py`) | Mengubah 4 sudut menjadi jarak, simpangan (mm), dan kemiringan (derajat). Gerak drone dibaca dari tekstur lantai | Tidak dilatih, dihitung dari ukuran clip dan kamera |
 | Pengemudi (`kendali.py`), 19 angka | Memilih jalur dan mengemudikan roda sampai clip lurus dengan magnet | Simulasi dengan kondisi acak (`sim.py`) |
 | Warna payload | Membedakan hijau dan merah dari kain di sekitar clip | Tidak dilatih, batasnya diukur dari 1.734 clip beanbag |
@@ -20,7 +20,7 @@ Pengemudi di simulasi dan di drone adalah **berkas yang sama**.
 2. **Ambil posisi.** Payload boleh keluar dari gambar. Posisinya tetap diikuti dari gerak lantai.
 3. **Gerbang.** Tepat sebelum clip hilang di bawah kamera, program memperkirakan posisi saat menyentuh. Ia hanya mendorong bila clip-nya terlihat lagi sesudah mengambil posisi, dan perkiraannya meleset kurang dari 10 mm dan 17°. Ia juga menghitung letaknya saat ujung batang penuntun baru sampai di payload, 17 cm sebelum dinding magnet: di situ kubus bisa tersenggol jatuh dari tatakannya. Bila tidak lurus, ia mengambil posisi lagi tanpa menyentuh.
 4. **Dorong** sampai drone tertahan, tanpa melihat clip. Tatakannya diam di mat, jadi begitu payload mentok ke dinding magnet, drone tidak bisa maju lagi. Bila gerak lantai tidak terbaca atau tatakannya ikut terdorong, dorongan berhenti sekitar 6 cm sesudah perkiraan titik sentuh.
-5. **Periksa.** Mundur sampai payload yang tertinggal pasti terlihat. Payload dan clip ikut drone, tatakannya tetap di mat. Bila payload masih terlihat, ulangi, maksimal 3 sentuhan.
+5. **Periksa.** Mundur sampai payload yang tertinggal pasti terlihat. Payload dan clip ikut drone, tatakannya tetap di mat. Bila clip masih terlihat di sebagian besar gambar selama mundur, ulangi, maksimal 3 sentuhan. Sekali dua kali terlihat belum dihitung: lengan silang lakban dan bagian dalam tatakan kosong sesekali mirip clip. Kubus atau bola yang terguling sampai clip-nya tertutup tidak ketahuan, jadi lihat videonya sebelum terbang.
 
 Roda berhenti sendiri bila gambar hilang atau membeku, halaman web ditutup, clip hilang 0,5 detik, roda tidak bergerak 1 detik, atau 60 detik terlewati.
 
@@ -52,7 +52,8 @@ Semua ini hasil simulasi, rekaman, dan uji meja, **bukan janji hasil di lapangan
 | Keterlambatan 0,4–0,6 s | 96% | 98% | 4% | 7,0 s | 8,8 s |
 | Roda separuh lebih lambat | 99% | 100% | 2% | 11,0 s | 15,3 s |
 | Roda 1,5x lebih cepat | 99% | 100% | 1% | 6,0 s | 7,2 s |
-| **Roda belum dikalibrasi** | 78% | 80% | 32% | 6,8 s | 10,8 s |
+| Roda seret, perintah kecil tidak menggerakkan drone | 97% | 98% | 0% | 6,6 s | 8,2 s |
+| **Roda belum dikalibrasi** | 79% | 80% | 32% | 6,8 s | 10,8 s |
 | Drone lama (`rekaman`) | 100% | 100% | 0% | 6,4 s | 8,1 s |
 
 Semua baris dihitung sesudah kalibrasi roda, kecuali **Roda belum dikalibrasi**. Baris itu yang paling jelek, jadi kalibrasi dulu; halaman web mengingatkan bila belum. Kalibrasi juga mengukur seberapa menyerong drone saat diminta lurus, lalu program mengoreksinya.
@@ -70,16 +71,17 @@ Payload biasa: drone tidak mundur melewati tempat mendaratnya. Payload di pojok:
 | Bola di pojok | 100% | 100% | 0% | 7,0 s | 9,2 s |
 | Beanbag di pojok | 100% | 100% | 0% | 7,3 s | 8,3 s |
 
-**Di simulator pilot 3D.** Program yang sama mengemudikan drone di [simulator pilot](https://github.com/alviiaannnn/safmc2027-simulator), dunia lain yang tidak dipakai melatihnya. Di sana bentuk drone, payload, dan tatakannya tiga dimensi, jadi lebih sulit daripada tabel pertama:
+**Di simulator pilot 3D**, lewat menu 8. Program melihat gambar FPV dari [simulator pilot](https://github.com/alviiaannnn/safmc2027-simulator), lengkap dengan silang lakban di bawah payload, lalu mengemudikan rodanya. Gambar dari simulator tidak pernah dipakai melatih detektor atau pengemudi. Tiap baris 18 pickup dari tiga tempat mendarat, di laptop i3 generasi 11 yang sekaligus menjalankan simulatornya (6–13 gambar per detik):
 
-| Payload | Sekali jalan | Berhasil | Menyenggol payload | Waktu tengah | 90% selesai dalam |
-|---|---|---|---|---|---|
-| Kubus | 86% | 86% | 14% | 8,0 s | 10,1 s |
-| Bola | 100% | 100% | 3% | 7,1 s | 9,2 s |
-| Beanbag | 100% | 100% | 8% | 7,4 s | 9,5 s |
-| Bola di tatakan tim yang sekarang, 94,4 mm | 100% | 100% | 3% | 7,4 s | 9,0 s |
+| Payload | Sekali jalan | Berhasil | Waktu tengah | 90% selesai dalam |
+|---|---|---|---|---|
+| Kubus | 83% | 100% | 6,2 s | 14,2 s |
+| Bola | 89% | 100% | 6,0 s | 10,7 s |
+| Beanbag | 100% | 100% | 6,3 s | 12,8 s |
 
-- **Kubus** yang gagal di tabel ini hampir semuanya terdorong jatuh oleh ujung batang penuntun. Itu kesalahan simulator versi 1.2: plastik longgar di atas kubus dihitung sebagai benda keras. Di versi 1.3, dengan 36 letak yang sama, semuanya berhasil tanpa ada kubus yang tersenggol.
+- Dari 5 yang tidak sekali jalan, 4 karena program menilai dronenya belum lurus, lalu mengambil posisi lagi tanpa menyentuh. Satu kubus baru menempel di sentuhan kedua.
+- **Detektor versi sebelumnya** tidak mengenali clip di atas silang lakban: 0 dari 12 berhasil.
+- **Dengan magnet dimatikan**, payload pasti tertinggal. Beanbag selalu dilaporkan tertinggal (6 dari 6 dorongan). Kubus dan bola sering terguling sampai clip-nya tertutup, lalu dilaporkan berhasil.
 - **Bola** juga masuk dengan tatakan tim yang sekarang, karena program datang cukup lurus. Tatakan itu terjepit bila drone miring lebih dari sekitar 10°, misalnya saat pilot mengambil sendiri. Tatakan bulat 91 mm masuk sampai ±20°.
 - **Payload kedua**, dengan satu bay sudah terisi, sama berhasilnya dengan yang pertama.
 
@@ -94,15 +96,18 @@ Payload biasa: drone tidak mundur melewati tempat mendaratnya. Payload di pojok:
 
 Untuk misi tetap usahakan 15 atau lebih, supaya masih ada sisa bila komputernya tersendat.
 
-**Detektor**, 1.123 gambar yang tidak dipakai melatih (ruangan dan mat yang sama):
+**Detektor**, diuji dengan gambar yang tidak dipakai melatih. Arena 2026 berlantai karpet, dan payload-nya di atas silang lakban:
 
-| Ukuran | Hasil |
-|---|---|
-| Clip ketemu | 97% (1.563 dari 1.609) |
-| Clip terbesar di gambar ketemu | 98% |
-| Clip yang menghadap kamera dikenali "depan" | 92% |
-| Kotak yang bukan clip | Sekitar 3 dari 100 gambar |
-| Waktu per gambar | 14 ms di Jetson, 22–34 ms di laptop i3 generasi 11 |
+| Ukuran | Rekaman tim, 375 gambar | Arena 2026, 48 gambar |
+|---|---|---|
+| Clip ketemu | 98% (520 dari 530) | 99% (103 dari 104) |
+| Clip terbesar di gambar ketemu | 97% | 100% |
+| Clip yang menghadap kamera dikenali "depan" | 93% | 76% |
+| Kotak yang bukan clip | 17 dari 100 gambar | 4 dari 100 gambar |
+| Versi sebelumnya: clip ketemu | 99% | 46% |
+| Versi sebelumnya: kotak yang bukan clip | 14 dari 100 gambar | 13 dari 100 gambar |
+
+Waktu per gambar 14 ms di Jetson, 22–34 ms di laptop i3 generasi 11. Kotak yang bukan clip dihitung mulai skor 0,35. Kotak baru di layar butuh skor 0,45, jadi yang muncul lebih sedikit: 12 dan 2 dari 100 gambar.
 
 Yang terlewat kebanyakan clip yang terlihat sangat miring. Kotak yang salah hampir selalu di papan gelap beanbag yang terlihat dari samping, dan garisnya **putus-putus**; jangan dipilih kalau bukan clip.
 
@@ -186,11 +191,12 @@ Jalankan dari folder ini dengan Python yang dipasang `pasang.bat`: `.venv\Script
 |---|---|
 | `python sim.py cek` | Cek cepat, beberapa detik. Jalankan sesudah mengubah program |
 | `python cek_alur.py beanbag` | Cek halaman web, keamanan, dan suara, sekitar 1,5 menit. Perlu contoh suara pilot |
-| `python sim.py uji` | Tabel 22 kondisi di atas, sekitar 2 menit |
+| `python sim.py uji` | Tabel 23 kondisi di atas, sekitar 2 menit |
 | `python sim.py mata 4` | Uji lewat gambar. Lama, sebaiknya di Jetson |
 | `python sim.py latih 4` | Latih ulang pengemudi 4 menit, sebaiknya di Jetson |
 | `python suara.py cek` | Cek pengenal suara dengan contoh yang ada |
 | `python pickup.py --video rekaman.mp4` | Lihat deteksi di rekaman kamera drone |
+| `python pickup.py --simulator` | Payload di simulator pilot diambil program ini, sama dengan menu 8 |
 
 **Cara `sim.py latih` belajar:**
 

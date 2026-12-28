@@ -167,13 +167,13 @@ class KameraSim:
 
     def __init__(s, cfg, jenis="kubus", seed=1, fps=25.):
         import cv2, numpy as np; from kamera import Kamera
-        s.cv, s.np, s.k, s.cfg, s.jenis, s.seed, s.u, s.dt, s.det = cv2, np, Kamera(cfg), cfg, jenis, seed, (0., 0.), 1 / fps, []; s.D = Dunia(cfg, seed, jenis); s.t = s.tn = s.gerak = time.monotonic(); r = np.random.default_rng(0)
+        s.cv, s.np, s.k, s.cfg, s.jenis, s.seed, s.u, s.dt, s.det = cv2, np, Kamera(cfg), cfg, jenis, seed, (0., 0.), 1 / fps, []; s.D = Dunia(cfg, seed, jenis); s.t = s.tn = s.gerak = time.perf_counter(); r = np.random.default_rng(0)
         n = 7800; s.bintik = np.c_[r.uniform(-1400, 1400, (n, 2)), np.zeros(n)]; s.warna = r.uniform(.55, 1.25, (n, 1)) * np.where(np.abs(s.bintik).max(1, keepdims=True) < 1000, (62, 48, 158), (58, 60, 64)); t = np.linspace(-1000, 1000, 60); o = np.full(60, 1000.); s.tepi = np.c_[np.r_[t, o, -t, -o], np.r_[-o, t, o, -t], np.zeros(240)]; s.derau = r.integers(0, 8, (360, 1280, 3), np.uint8)       # derau halus, supaya gambar diam tidak dikira membeku. bintik: serapat tekstur lantai di rekaman (150-180 titik terbaca per gambar)
 
     def __call__(s, *a):                                         # radio(maju, kiri) atau detektor(gambar)
         if len(a) == 1: return s.det
         s.u = a
-        if any(a): s.gerak = time.monotonic()
+        if any(a): s.gerak = time.perf_counter()
 
     def lepas(s, isi):                                           # pilot menandai bay kosong: payload sudah dijatuhkan. Mat diisi lagi bila habis
         for n in isi: s.D.isi[n] = s.D.isi[n] if isi[n] else None
@@ -182,7 +182,7 @@ class KameraSim:
     def status(s): return s.esp
 
     def ambil(s):
-        s.tn = max(s.tn + s.dt, time.monotonic() - s.dt); time.sleep(max(0, s.tn - time.monotonic())); now = time.monotonic()
+        s.tn = max(s.tn + s.dt, time.perf_counter() - s.dt); time.sleep(max(0, s.tn - time.perf_counter())); now = time.perf_counter()
         cari = now - s.gerak > 3 and not any(d["depan"] > .5 for d in s.det)
         while s.t < now: s.D.maju((0., .5) if cari else s.u); s.t += DT
         D, k, np, cv = s.D, s.k, s.np, s.cv; p = D._kamera(D.lalu(D.t - D.L * .7)); c, n = math.cos(p[2]), math.sin(p[2]); s.det = []
@@ -274,7 +274,7 @@ def latih(menit=4.):
 
 KONDISI = [("dasar", {}), ("beanbag", dict(jenis="beanbag")), ("bola", dict(jenis="bola")), ("kubus", dict(jenis="kubus")), ("payload di pojok pandangan", dict(pojok=True)), ("payload di pojok, drone sudah dekat", dict(pojok=(230., 480.))), ("dua payload berturut-turut", dict(jumlah=2)),
            ("payload lebih miring (sd 15 derajat)", dict(miring=15.)), ("mendarat meleset 25 cm", dict(mendarat=250.)), ("beanbag, sudut terbaca 3x lebih goyang", dict(jenis="beanbag", sudut=3.)), ("batas menempel 3/4 hitungan", dict(tahan=.75)), ("batas menempel separuh hitungan", dict(tahan=.5)), ("tatakan licin, ikut terdorong", dict(licin=1.)), ("bola di tatakan sekarang (lebar 94,4 mm)", dict(jenis="bola", tabel="bola_asli")), ("lantai polos, 80% gerak lantai tidak terbaca", dict(buta=.8)),
-           ("roda hanya nyala/mati", dict(nyala_mati=True)), ("ELRS mode Hybrid (7 tingkat nilai)", dict(tingkat=(-1., -.6, -.2, 0., .2, .6, 1.))), ("latensi 400-600 ms", dict(latensi=(.4, .6))), ("roda separuh lebih lambat", dict(laju=.5)), ("roda 1,5x lebih cepat", dict(laju=1.5)), ("roda belum dikalibrasi", dict(kalibrasi=False)), ("drone di rekaman", dict(desain="rekaman"))]
+           ("roda hanya nyala/mati", dict(nyala_mati=True)), ("ELRS mode Hybrid (7 tingkat nilai)", dict(tingkat=(-1., -.6, -.2, 0., .2, .6, 1.))), ("latensi 400-600 ms", dict(latensi=(.4, .6))), ("roda separuh lebih lambat", dict(laju=.5)), ("roda 1,5x lebih cepat", dict(laju=1.5)), ("roda seret, perintah kecil tidak bergerak", dict(mati=.5)), ("roda belum dikalibrasi", dict(kalibrasi=False)), ("drone di rekaman", dict(desain="rekaman"))]
 
 
 def uji(n=400):
@@ -284,9 +284,8 @@ def uji(n=400):
 
 
 class Jam:                                                       # jam buatan untuk `mata`: tidak menunggu waktu sebenarnya
-    perf_counter = staticmethod(time.perf_counter)
     def __init__(s): s.t = 1000.
-    def monotonic(s): return s.t
+    def perf_counter(s): return s.t
     def sleep(s, d): s.t += max(d, 0.)
 
 
@@ -298,17 +297,17 @@ def _mata(a):
         P.put(("kalibrasi", {"jenis": "roda"}))
         for _ in range(330): yield
         while True:
-            t0 = time.monotonic()
+            t0 = time.perf_counter()
             while not (k := [k for k in M[0]["kotak"] if (k["depan"] and sisi(k) > 260 and k["jarak"] < 1000 if pojok else k["saran"])]):
-                if time.monotonic() - t0 > 10: A.append(None)     # dari sini tidak ada payload seperti itu: misi selesai, tidak dihitung gagal
+                if time.perf_counter() - t0 > 10: A.append(None)     # dari sini tidak ada payload seperti itu: misi selesai, tidak dihitung gagal
                 yield
-            A.append(1); D = S.D; a0, isi, t0 = len(D.sentuh), sum(v is not None for v in D.isi.values()), time.monotonic(); D.tabrak.clear(); P.put(("pilih", {"id": max(k, key=sisi)["id"]})); yield; yield; ulang = 0; lama = ""
+            A.append(1); D = S.D; a0, isi, t0 = len(D.sentuh), sum(v is not None for v in D.isi.values()), time.perf_counter(); D.tabrak.clear(); P.put(("pilih", {"id": max(k, key=sisi)["id"]})); yield; yield; ulang = 0; lama = ""
             while M[0]["langkah"] != "SIAGA":
                 p = M[0]["pesan"][:6]; ulang += p != lama and p in ("Belum ", "Tertin"); lama = p; yield
-            p = M[0]["pesan"]; ada = sum(v is not None for v in D.isi.values()) > isi; H.append((ada, time.monotonic() - t0, len(D.sentuh) - a0, ulang, ("" if ada == p.startswith("Berhasil") else "SALAH BACA: ") + p, len(D.tabrak))); yield
+            p = M[0]["pesan"]; ada = sum(v is not None for v in D.isi.values()) > isi; H.append((ada, time.perf_counter() - t0, len(D.sentuh) - a0, ulang, ("" if ada == p.startswith("Berhasil") else "SALAH BACA: ") + p, len(D.tabrak))); yield
     q = pilot()
     def siar(d, im=None): M[0] = d; next(q)
-    siar.n = 1; pickup.jalan(cfg, S, S, S, siar, P, simpan=lambda c: None, terus=lambda: len(H) < 2 and None not in A and time.monotonic() < 1200); return H + [(False, 60., 0, 0, "tidak selesai", 0)] * (A.count(1) - len(H))
+    siar.n = 1; pickup.jalan(cfg, S, S, S, siar, P, simpan=lambda c: None, terus=lambda: len(H) < 2 and None not in A and time.perf_counter() < 1200); return H + [(False, 60., 0, 0, "tidak selesai", 0)] * (A.count(1) - len(H))
 
 
 def mata(n=4):

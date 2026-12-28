@@ -11,17 +11,17 @@ ESP = {0x303A: "usb", 0x10C4: "uart", 0x1A86: "uart", 0x0403: "uart"}  # pembuat
 ALAMAT = "http://127.0.0.1:8080/"
 
 
-def buka_halaman():
+def buka_halaman(jalur=""):
     """Buka browser begitu program siap. Bila contoh suara pilot sudah ada, mikrofon langsung nyala."""
     def tunggu():
         for _ in range(120):
-            try: socket.create_connection(("127.0.0.1", 8080), 1).close(); return webbrowser.open(ALAMAT + ("#suara" if glob.glob("suara/*.wav") else ""))
+            try: socket.create_connection(("127.0.0.1", 8080), 1).close(); return webbrowser.open(ALAMAT + (jalur or ("#suara" if glob.glob("suara/*.wav") else "")))
             except OSError: time.sleep(.5)
     threading.Thread(target=tunggu, daemon=True).start()
 
 
-def pickup(*a):
-    print(f"\nHalaman web terbuka sendiri di {ALAMAT}\nUntuk berhenti: tekan Ctrl+C di jendela ini.\n"); buka_halaman()
+def pickup(*a, jalur=""):
+    print(f"\nHalaman web terbuka sendiri di {ALAMAT}{jalur}\nUntuk berhenti: tekan Ctrl+C di jendela ini.\n"); buka_halaman(jalur)
     try: subprocess.run([sys.executable, "-X", "utf8", "pickup.py", *a])
     except KeyboardInterrupt: pass
 
@@ -99,7 +99,12 @@ def cek():
     r = subprocess.run([sys.executable, "-X", "utf8", "sim.py", "cek"], capture_output=True, text=True, encoding="utf-8"); print("Program simulasi dan pengendali: baik." if r.returncode == 0 else r.stdout + r.stderr); p, _ = esp32(); print(f"ESP32: {p or 'tidak tercolok (hanya perlu saat misi)'}"); return r.returncode
 
 
-MENU = [simulasi, misi, misi_jetson, kirim_jetson, unggah_esp32, ukuran, cek]
+def simulator():
+    """Simulator pilot, payload diambil program ini"""
+    pickup("--simulator", jalur="simulator")
+
+
+MENU = [simulasi, misi, misi_jetson, kirim_jetson, unggah_esp32, ukuran, cek, simulator]
 
 if __name__ == "__main__":
     a = sys.argv[1:]

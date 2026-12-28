@@ -78,7 +78,7 @@ class Kendali:
             c, n = math.cos(s.arah), math.sin(s.arah); maju = -(c * odo[1] - n * odo[2]); mm = abs(d) / s.kv; g = 1 if d > 0 else -1; macet = mm > .3 and abs(maju) < .2 * mm
             if mm > .3 and abs(w) < .02 and not macet: s.jum = [s.jum[0] + g * maju, s.jum[1] + mm, s.jum[2] - g * (odo[0] + w)]; s.kv = jepit(s.jum[0] / s.jum[1], .4, 1.8)      # jum[2]: belok sendiri karena roda kiri dan kanan tidak sama
             if s.jum[1] > 600: s.jum = [v * .5 for v in s.jum]
-            s.diam = s.diam + dt if macet else 0.
+            s.diam = s.diam + dt if macet or mm < .3 and abs(w) > .1 * s.wm * dt and abs(odo[0]) < .2 * abs(w) else 0.      # yang kedua: berputar di tempat, tapi perintahnya kalah oleh gesekan roda depan
         if s.z is None: return
         if odo is not None: a, tx, ty = odo
         else:                                                    # tanpa odometri: pakai perintah roda, diubah ke gerak titik di kerangka kamera
@@ -149,7 +149,7 @@ class Kendali:
         if f == 1:
             if r > 25 and (m * px > 8 or r > 90): h = h if r > 90 else math.atan2(m * py, max(m * px, 90.)); return m * (s.v0 if m > 0 else s.vm) * jepit(1 - abs(h) / math.radians(s.q["belok"]), 0., 1.), s.q["kw"] * h / s.wm
             f = s.rute[0] = 2
-        if abs(A) > math.radians(4) or abs(s.cmd[-1][2]) > .4: return 0., s.q["kp"] * A / s.wm          # tunggu putarannya reda
+        if abs(A) > math.radians(4) or abs(s.cmd[-1][2]) > .4: return 0., math.copysign(max(s.q["kp"] * abs(A) / s.wm, 2 * s.diam), A)          # tunggu putarannya reda. diam: belum berputar juga, jadi perintahnya dinaikkan
         s.rute = None; s.lihat.clear(); s.tampak = t + .5; s.tinjau = t + .3; s.i = 0.; s.pesan = f"Mendekati, bay {s.sisi}"; return s._kemudi(X, Y, A, dt)
 
     def _dekati(s, t, dt, clip):
@@ -187,8 +187,8 @@ class Kendali:
         if s.z[0] > s.k["batas_dekat_mm"] + 45:                   # payload yang tertinggal pasti sudah terlihat di sini
             m = s._cocok(clip, 200); s.lihat.append(m is not None)     # payload lain paling dekat 390 mm
             if m: s._baur(m)
-            if len(s.lihat) >= 8:
-                if sum(s.lihat) < 3: n = s.sisi; s.isi[n] = True; s._siaga(f"Berhasil, bay {n} terisi"); return 0., 0.
+            if len(s.lihat) >= 8:                                      # payload sungguhan terlihat terus selama drone mundur. Yang mirip clip hanya sebentar: lengan silang lakban dari dekat, dinding dalam tatakan kosong dari jauh
+                if sum(s.lihat) < 5 or sum([*s.lihat][-4:]) < 2: n = s.sisi; s.isi[n] = True; s._siaga(f"Berhasil, bay {n} terisi"); return 0., 0.
                 if s.sentuh >= s.q["maks_sentuh"]: s._siaga(f"Gagal {s.sentuh}x, ambil alih"); return 0., 0.
                 s._ke("DEKATI", t, "Tertinggal, ambil posisi lagi"); s.tampak = t; s.i = 0.; s.rute = s._rencana(*s.kini(t), True); return -s.vm, 0.
         return (-s.vm if s.z[0] < s.k["batas_dekat_mm"] + 90 else 0.), 0.

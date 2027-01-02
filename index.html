@@ -7,24 +7,31 @@
 <style>
 :root{color-scheme:dark;--latar:#0f1113;--panel:#1b1e22;--garis:#33383e;--teks:#eceff1;--redup:#a3aab2;--kotak:#ffd54a;--pilih:#3ddc84;--bahaya:#ff7a6b}
 *{box-sizing:border-box}
-body{margin:0;background:var(--latar);color:var(--teks);font:16px/1.4 system-ui,sans-serif;display:grid;grid-template-rows:1fr auto;min-height:100vh}
-#layar{position:relative;justify-self:center;align-self:center;width:min(100%,calc((100vh - 118px)*16/9));aspect-ratio:16/9;background:#000;overflow:hidden}
+body{margin:0;background:var(--latar);color:var(--teks);font:16px/1.4 system-ui,sans-serif;display:grid;grid-template:minmax(220px,1fr) auto/minmax(0,1fr) auto;height:100vh}
+#wadah{container-type:size;display:grid;place-items:center}
+#layar{position:relative;width:min(100cqw,177.78cqh);aspect-ratio:16/9;background:#000;overflow:hidden}
 canvas{width:100%;height:100%;display:block}
 .k{position:absolute;min-width:26px;min-height:26px;padding:0;border:3px solid var(--kotak);border-radius:4px;background:transparent;cursor:pointer;touch-action:none}
-.k span{position:absolute;left:-3px;bottom:100%;background:var(--kotak);color:#111;font-weight:700;padding:0 7px;border-radius:4px 4px 0 0;white-space:nowrap}
+.k span{position:absolute;left:-3px;bottom:100%;background:var(--kotak);color:#111;font-weight:700;padding:0 7px;border-radius:4px 4px 0 0;white-space:pre;line-height:1.25;text-align:left}
 .k.samping{border-style:dashed}
-.k.saran{box-shadow:0 0 0 3px #0009,0 0 0 6px var(--kotak)}
+.k.saran,.k.urut{box-shadow:0 0 0 3px #0009,0 0 0 6px var(--kotak)}
 .k.pilih{border-color:var(--pilih);border-width:5px}.k.pilih span{background:var(--pilih)}
 :focus-visible{outline:3px solid #6ab7ff;outline-offset:2px}
 #putus{position:absolute;inset:0;display:grid;place-items:center;background:#000b;font-size:1.4rem;font-weight:600;text-align:center;padding:1rem}
 [hidden]{display:none!important}
-footer{background:var(--panel);border-top:1px solid var(--garis);padding:.6rem .9rem;display:flex;gap:.6rem 1.1rem;align-items:center;flex-wrap:wrap;min-height:118px}
-#pesan{font-size:1.35rem;font-weight:650;flex:1 1 16rem}
+aside{grid-area:1/2;width:436px;min-height:0;overflow:auto;scrollbar-width:thin;background:var(--panel);border-left:1px solid var(--garis);padding:14px 16px 18px}
+iframe{width:100%;border:0;display:block}
+@media(max-width:900px){aside{grid-area:1/1;width:auto;z-index:2}}
+#awas{position:absolute;inset:0 0 auto;background:var(--bahaya);color:#1a0603;font-size:1.5rem;line-height:1.25;font-weight:750;text-align:center;padding:.7rem 1rem}
+footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--garis);padding:.6rem .9rem;display:flex;gap:.6rem 1.1rem;align-items:center;flex-wrap:wrap}
+#pesan{font-size:1.35rem;line-height:1.25;font-weight:650;flex:1 1 100%}
 #dengar{color:var(--teks)!important}
-#pesan small{display:block;font-size:.85rem;font-weight:400;color:var(--redup)}
+#pesan small{display:block;font-size:.85rem;line-height:1.4;font-weight:400;color:var(--redup)}
+#pesan #berikut{color:var(--teks);font-size:1rem}
 button.t{font:inherit;color:inherit;background:#262a30;border:1px solid var(--garis);border-radius:8px;min-height:48px;padding:.3rem .9rem;cursor:pointer}
 button.t:disabled{opacity:.45;cursor:default}
 button.t[aria-pressed=true]{background:#1f5a3b;border-color:var(--pilih)}
+#trainer{background:var(--kotak);border-color:var(--kotak);color:#111;font-weight:700;min-width:7.5rem}
 #batal{background:#5b211b;border-color:var(--bahaya);font-weight:700;min-width:7.5rem}
 #info{color:var(--redup);font-size:.85rem;font-variant-numeric:tabular-nums}
 #info b{color:var(--bahaya)}
@@ -32,17 +39,22 @@ details{color:var(--redup)}details>div{display:flex;gap:.5rem;flex-wrap:wrap;pad
 </style>
 </head>
 <body>
-<main id="layar"><canvas id="v" width="1280" height="720" role="img" aria-label="Video kamera FPV"></canvas><div id="putus">Menunggu video…</div></main>
+<div id="wadah"><main id="layar"><canvas id="v" width="1280" height="720" role="img" aria-label="Video kamera FPV"></canvas><div id="awas" role="alert" hidden></div><div id="putus">Menunggu video…</div></main></div>
+<aside id="sisi"><iframe title="Misi ronda"></iframe></aside>
 <footer>
-  <div id="pesan" role="status"><span id="p">Siaga</span><small id="dengar"></small><small>Klik kotak atau tekan nomornya. Enter: ambil yang disarankan. Esc atau Spasi: batal.</small></div>
+  <div id="pesan" role="status"><span id="p">Siaga</span><small id="berikut"></small><small id="dengar"></small><small>T: ambil yang diminta misi. Klik kotak, atau tekan nomornya: ambil satu itu saja. Enter: yang pertama saja. Esc atau Spasi: batal.</small></div>
+  <button class="t" id="trainer">T: ambil</button>
+  <button class="t" id="buka">Misi</button>
   <button class="t" id="kiri" aria-pressed="false">Bay kiri kosong</button>
   <button class="t" id="kanan" aria-pressed="false">Bay kanan kosong</button>
+  <button class="t" id="tengah" aria-pressed="false" hidden>Bay tengah kosong</button>
   <button class="t" id="batal">Batal</button>
   <button class="t" id="mik" aria-pressed="false">Mikrofon mati</button>
   <details><summary>Kalibrasi dan suara</summary><div>
     <button class="t" data-kal="roda">Roda dan latensi</button>
     <button class="t" data-kal="kiri">Posisi bay kiri</button>
     <button class="t" data-kal="kanan">Posisi bay kanan</button>
+    <button class="t" data-kal="tengah" hidden>Posisi bay tengah</button>
     <button class="t" id="rekam">Rekam contoh suara</button>
   </div></details>
   <div id="info"></div>
@@ -64,10 +76,11 @@ function gambarKotak() {
       b.onclick = e => { if (e.detail === 0) pilih(k.id) }        // Enter/Spasi saat tombol difokus
       kotak.set(k.id, b); $("layar").append(b)
     }
-    b.className = "k" + (k.pilih ? " pilih" : k.saran ? " saran" : "") + (k.depan ? "" : " samping")
+    b.className = "k" + (k.pilih ? " pilih" : k.saran ? " saran" : k.urut ? " urut" : "") + (k.depan ? "" : " samping")
     b.style.cssText = `left:${k.x / 12.8}%;top:${k.y / 7.2}%;width:${k.w / 12.8}%;height:${k.h / 7.2}%`
-    b.firstChild.textContent = `${k.id} · ${k.warna} · ${Math.round(k.jarak / 10)} cm`
-    b.setAttribute("aria-label", `Ambil payload ${k.id}, ${k.warna}, jarak ${Math.round(k.jarak / 10)} sentimeter` + (k.depan ? "" : ", clip terlihat dari samping"))
+    const u = k.urut ? `${["pertama", "kedua"][k.urut[0] - 1]} ke ${k.urut[1]}` : ""      // di baris sendiri: kotak yang berdekatan labelnya tidak saling menutupi
+    b.firstChild.textContent = `${u && u + "\n"}${k.id} · ${k.warna} · ${Math.round(k.jarak / 10)} cm`
+    b.setAttribute("aria-label", `Ambil payload ${k.id}, ${k.warna}, jarak ${Math.round(k.jarak / 10)} sentimeter${u && ", " + u}` + (k.depan ? "" : ", clip terlihat dari samping"))
   }
   for (const [id, b] of kotak) if (!ada.has(id)) { b.remove(); kotak.delete(id) }
 }
@@ -77,8 +90,10 @@ function tampil() {
   $("p").textContent = s.baca ? `Baca: "${s.baca}"` : d.pesan || d.langkah
   $("dengar").textContent = s.baca ? `Tinggal ${s.sisa} kalimat` : s.info ?? (s.tolak ? `Suara ditolak: ${s.tolak}` : s.teks ? `Terdengar: ${s.teks}` : !mik ? "" : s.siap ? `Mendengarkan (${s.contoh} contoh suara pilot)` : "Belum ada contoh suara. Buka Kalibrasi dan suara, lalu rekam.")
   $("rekam").textContent = s.baca ? "Selesai merekam" : "Rekam contoh suara"
-  for (const n of ["kiri", "kanan"]) { $(n).textContent = `Bay ${n} ${d.bay[n] ? "terisi" : "kosong"}`; $(n).setAttribute("aria-pressed", d.bay[n]) }
-  $("batal").disabled = d.langkah === "SIAGA"
+  for (const b of [$("tengah"), document.querySelector("[data-kal=tengah]")]) b.hidden = !("tengah" in d.bay)
+  for (const n in d.bay) { $(n).textContent = `Bay ${n} ${d.bay[n] ? "terisi" : "kosong"}`; $(n).setAttribute("aria-pressed", d.bay[n]) }
+  $("batal").disabled = d.langkah === "SIAGA"; $("trainer").textContent = d.langkah === "SIAGA" ? "T: ambil" : "T: berhenti"
+  $("berikut").textContent = "Misi: " + d.oto.arahan; $("awas").hidden = !d.oto.awas; if ($("awas").textContent !== d.oto.awas) $("awas").textContent = d.oto.awas
   for (const b of document.querySelectorAll("[data-kal]")) b.disabled = d.langkah !== "SIAGA"
   const r = d.roda, esp = ["pulsa berhenti", "netral", "aktif"][d.esp]
   $("info").innerHTML = `${d.fps} fps · proses ${d.ms} ms · roda ${r[0]} / ${r[1]} · ` + (esp ? `ESP32 ${esp}` : "<b>ESP32 tidak tersambung</b>")
@@ -96,12 +111,26 @@ es.onmessage = async e => {
 }
 setInterval(() => { const mati = performance.now() - terakhir > 1000 || !d?.img; $("putus").hidden = !mati; if (mati) $("putus").textContent = terakhir ? "Video terputus. Pilot pegang kendali." : "Menunggu video…" }, 250)
 
-$("batal").onclick = () => kirim("batal")
-for (const n of ["kiri", "kanan"]) $(n).onclick = () => kirim("bay", {sisi: n, isi: !d?.bay[n]})
+const trainer = () => d && kirim("trainer", {nyala: d.langkah === "SIAGA"}), panel = buka => { $("sisi").hidden = !buka; $("buka").setAttribute("aria-pressed", buka); document.querySelector("iframe").src = buka ? "/atur#gelap" : "about:blank"; localStorage.panel = buka ? 1 : 0 }
+$("batal").onclick = () => kirim("batal"); $("trainer").onclick = trainer; $("buka").onclick = () => panel($("sisi").hidden); panel(localStorage.panel !== "0")
+addEventListener("message", e => { if (e.origin !== location.origin) return; if (e.data === "escape") kirim("batal"); if (e.data === "t") trainer() })        // Esc dan T yang ditekan saat kursor ada di panel misi
+for (const n of ["kiri", "kanan", "tengah"]) $(n).onclick = () => kirim("bay", {sisi: n, isi: !d?.bay[n]})
 for (const b of document.querySelectorAll("[data-kal]")) b.onclick = () => {
   const s = b.dataset.kal, t = s === "roda" ? "Roda akan bergerak sendiri sekitar 11 detik: maju, mundur, kiri, kanan. Sediakan ruang kosong 40 cm di depan dan belakang. Baling-baling harus mati." : `Pakai payload bola, karena paling pas di bay. Payload dan tatakannya harus sudah mentok di bay ${s}, dan magnetnya sudah dilepas. Drone akan mundur 25 cm. Baling-baling harus mati.`
   if (confirm(t)) kirim("kalibrasi", {jenis: s})
 }
+let ada = false; const sakelar = {}; es.onopen = () => ada = false          // radio tersambung USB ke laptop ini (di radio: USB Joystick). Sakelar magnet yang digeser sesudah payload menempel berarti payloadnya dilepas; arah sakelarnya bebas
+setInterval(() => {
+  const g = [...navigator.getGamepads()].find(g => g?.connected && g.axes.length > 7 && g.buttons.length)
+  if (!!g !== ada && d) kirim("radio", {ada: ada = !!g})
+  if (!g || !d) return
+  const P = {arm: {a: 4}, kiri: {a: 7}, kanan: {b: 0}, tengah: {b: 2}, ...JSON.parse(localStorage["safmc-simulator"] ?? "{}").radio?.[g.id]}, nyala = p => (p.a != null ? g.axes[p.a] > 0 : g.buttons[p.b]?.pressed) !== p.s < 0          // kanal 5, 8, 9, dan 11, kecuali radionya sudah diatur di simulator yang dibuka lewat program ini
+  for (const n in d?.bay) {
+    if (!P[n]) continue
+    const v = nyala(P[n]); if (!d.bay[n]) delete sakelar[n]
+    else if ((sakelar[n] ??= v) !== v) { sakelar[n] = v; kirim("bay", {sisi: n, isi: false, lantai: !nyala(P.arm)}) }          // dilepas di lantai: payloadnya harus diambil lagi
+  }
+}, 50)
 let mik = null, ac, antre = Promise.resolve()                                  // mikrofon: dikirim ke suara.py tiap 0,25 detik
 $("mik").onclick = async () => {
   if (mik) { mik.getTracks().forEach(t => t.stop()); ac.close(); mik = null }
@@ -130,6 +159,7 @@ addEventListener("keydown", e => {
   if (e.ctrlKey || e.altKey || e.metaKey || !d) return
   if (e.key === "Escape" || e.key === " ") { e.preventDefault(); kirim("batal") }
   else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { const k = d.kotak.find(k => k.saran); if (k) pilih(k.id) }
+  else if (e.key.toLowerCase() === "t") e.repeat || trainer()
   else if (d.kotak.some(k => k.id === +e.key)) pilih(+e.key)
 })
 </script>

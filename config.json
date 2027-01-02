@@ -48,5 +48,11 @@
     "belok": 67.773,
     "lurus_mm": 380.311,
     "kp": 3.279
+  },
+  "misi": {
+    "meja": [null, null, null, null, null, null],
+    "bola": "hijau",
+    "kanan": "merah",
+    "siaga": true
   }
 }

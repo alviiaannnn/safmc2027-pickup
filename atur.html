@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Misi ronda</title>
+<style>
+/* dipakai di tiga tempat: sendiri di /atur, di halaman operator (#gelap), dan di simulator */
+:root{--panel:#edece7;--isi:#fbfaf7;--teks:#151515;--redup:#5f5d57;--garis:#98958a;--tanda:#f0c419;--merah:#bd1e2c;--hijau:#0d8a41;--polos:#8d897d}
+:root.gelap{color-scheme:dark;--panel:#1b1e22;--isi:#262a30;--teks:#eceff1;--redup:#a3aab2;--garis:#565d66;--tanda:#ffd54a;--merah:#ff6b6b;--hijau:#3ddc84;--polos:#a3aab2}
+*{box-sizing:border-box;margin:0}
+body{background:var(--panel);color:var(--teks);font:15px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;max-width:560px}
+:root:not(.sisip) body{padding:20px}
+button,select,input{font:inherit;color:inherit}
+h2{font-size:18px;line-height:1.2}
+section{margin-top:22px}section>*+*{margin-top:9px}
+.kecil{font-size:13px;color:var(--redup);line-height:1.4}
+#berikut{background:var(--isi);border-left:7px solid var(--tanda);padding:9px 12px}
+#berikut b{font-size:17px;display:block;line-height:1.3}
+.baris{display:flex;gap:8px;flex-wrap:wrap}
+button{background:none;border:2px solid var(--garis);padding:6px 11px;min-height:38px;cursor:pointer;font-weight:600}
+button:hover:not(:disabled){background:var(--isi);border-color:var(--teks)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #1c6fd6;outline-offset:2px}
+
+i{width:15px;height:15px;flex:none;background:var(--polos);border-radius:5px;display:inline-block}
+i.merah{background:var(--merah)}i.hijau{background:var(--hijau)}
+#meja{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#meja button{font-size:22px;min-height:54px;padding:0;border-style:dashed;color:var(--redup)}
+#meja .merah,#meja .hijau{border-style:solid;color:#fff}
+#meja .merah,#meja .merah:hover{background:#bd1e2c;border-color:#bd1e2c}#meja .hijau,#meja .hijau:hover{background:#0d7a3a;border-color:#0d7a3a}
+[data-isi]{display:flex;align-items:center;gap:8px}
+.lengkap .kecil,.lengkap [data-isi]{display:none}.lengkap #meja button{min-height:42px}
+
+ol{list-style:none;padding:0}
+li{border-top:1px solid var(--garis);padding:5px 0}
+li.kini{background:var(--isi);box-shadow:inset 6px 0 0 var(--tanda);padding:5px 8px 10px 12px}
+.pasangan{display:flex;align-items:center;gap:7px;width:100%;border:0;padding:4px 6px;text-align:left}
+.pasangan b{width:20px}.pasangan span{flex:1}.pasangan small{display:block;font-weight:400;color:var(--redup)}
+.langkah{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.langkah p{grid-column:1/-1;font-size:13px;color:var(--redup)}
+.langkah button{border-width:1px;padding:3px 4px;font-size:13px;line-height:1.2;min-height:42px}
+.langkah .usai{color:var(--redup);border-style:dashed;font-weight:400}.langkah .kini{background:var(--tanda);border-color:var(--tanda);color:#111}
+
+input{accent-color:var(--teks);width:16px;height:16px;flex:none}
+label{display:flex;gap:9px;align-items:flex-start;cursor:pointer;padding:3px 0}label input{margin-top:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<p id="berikut" role="status">Menghubungi program…</p>
+<section id="kombinasi"><h2>Kombinasi meja saji</h2>
+  <p class="kecil">Isi warna keenam meja yang diumumkan di awal ronda: tekan Merah atau Hijau, atau ketik M dan H. Meja yang salah ditekan untuk diganti.</p>
+  <div id="meja" role="group" aria-label="Meja saji"></div>
+  <div class="baris"><button data-isi="merah"><i class="merah"></i>Merah</button><button data-isi="hijau"><i class="hijau"></i>Hijau</button><button data-isi="">Hapus</button><button id="ronda">Ronda baru</button></div>
+</section>
+<section><h2>Misi ronda ini</h2>
+  <ol id="misi"></ol>
+  <p class="kecil"><span id="serentak">Dua</span> meja dikerjakan bersamaan, yang sewarna dulu. Tahapnya maju sendiri. Kalau tidak cocok dengan drone, tekan langkah yang benar; langkah yang menyala ditekan bila sudah selesai.</p>
+</section>
+<section><h2>Lanjutan tiap beanbag</h2>
+  <label><input type="radio" name="bola" value="hijau" id="bola-hijau"><span>Merah lalu kubus, hijau lalu bola<br><span class="kecil">Sesuai buku aturan v2.1 halaman 10 dan 12.</span></span></label>
+  <label><input type="radio" name="bola" value="merah" id="bola-merah"><span>Merah lalu bola, hijau lalu kubus<br><span class="kecil">Kebalikan buku aturan. Pakai hanya kalau panitia mengubahnya.</span></span></label>
+</section>
+<section><h2>Bay untuk pasangan yang campur</h2>
+  <label><input type="radio" name="kanan" value="merah" id="kanan-merah">Merah di kanan, hijau di kiri</label>
+  <label><input type="radio" name="kanan" value="hijau" id="kanan-hijau">Hijau di kanan, merah di kiri</label>
+  <p class="kecil">Dilihat dari kamera drone. Payload yang sama bebas masuk bay mana saja. <span id="tengah">Bay tengah mendapat sisanya.</span></p>
+</section>
+<section id="sistem" hidden><h2>Mekanisme di drone</h2>
+  <label><input type="radio" name="bay" value="2" id="bay-2">2 payload: bay kiri dan kanan</label>
+  <label><input type="radio" name="bay" value="3" id="bay-3">3 payload: bay kiri, tengah, dan kanan</label>
+  <p class="kecil">Misinya mulai dari awal. Tiap mekanisme punya kalibrasi sendiri; yang baru pertama kali dipakai harus dikalibrasi roda dan bay-nya dulu.</p>
+</section>
+<section id="radio" hidden><h2>Sakelar trainer di radio</h2>
+  <label><input type="checkbox" id="siaga"><span>Drone langsung mengambil begitu sakelar trainer dinyalakan<br><span class="kecil">Program bersiap sesudah drone terbang lalu mendarat di depan payload. Kalau dimatikan, operator yang memulai dengan tombol T.</span></span></label>
+</section>
+<script>
+const $ = s => document.querySelector(s), BAY = ["kiri", "tengah", "kanan"], nama = j => j in d.lanjut ? "beanbag " + j : j
+let d, lama = "", tikus = true, antre = Promise.resolve(), nomor = 0, ubah = false               // tikus: terakhir disentuh dengan mouse. Sesudah itu tombol papan ketik dikembalikan ke halaman induk. ubah: ada yang baru diganti di panel ini, belum dikabarkan ke halaman induk
+if (location.hash === "#gelap") document.documentElement.classList.add("gelap")
+if (window.frameElement) { document.documentElement.classList.add("sisip"); new ResizeObserver(() => { frameElement.style.height = document.body.scrollHeight + "px" }).observe(document.body) }
+
+const kirim = (jalur, isi, n = ++nomor) => antre = antre.then(async () => {          // satu per satu, supaya M dan H yang diketik cepat tidak saling mendahului. Hanya jawaban terbaru yang ditampilkan
+  try { const b = await (await fetch("/" + jalur, isi && {method: "POST", headers: {"X-Pickup": "1"}, body: JSON.stringify(isi)})).json(); ubah ||= jalur === "atur"; n === nomor && tampil(b) }
+  catch { $("#berikut").textContent = "Program pickup tidak menjawab"; lama = "" }
+})
+const sebut = p => [...new Set(p)].map(j => (n => n > 1 ? n + " " : "")(p.filter(q => q === j).length) + nama(j)).join(" dan ")
+
+function langkah(n) {
+  const w = d.bagi[n], t = d.tahap[n]; if (!w) return `<div class="langkah"><p>Bay ${n} tidak dipakai</p></div>`
+  return `<div class="langkah" role="group" aria-label="Tahap bay ${n}"><p>Bay ${n}${t > 3 ? ", selesai" : ""}</p>${["Ambil " + w, "Jatuhkan " + w, "Ambil " + d.lanjut[w], "Taruh di meja"].map((x, k) => `<button id="${n}-${k}" class="${k < t ? "usai" : k === t ? "kini" : ""}"${k === t ? ' aria-current="step"' : ""}>${k < t ? "✓ " : ""}${x}</button>`).join("")}</div>`
+}
+
+function tampil(baru) {
+  d = baru; parent.postMessage({oto: d, ubah}, location.origin); ubah = false          // simulator memakai pasangan warnanya untuk meja saji dan wasitnya, dan kombinasi yang diganti di sini sebelum misinya mulai
+  const kini = JSON.stringify(d), f = !tikus && document.activeElement?.id; if (kini === lama) return
+  lama = kini
+  $("#meja").innerHTML = d.meja.map((w, i) => `<button id="m${i}" class="${w ?? ""}" aria-label="Meja ${i + 1}: ${w ?? "belum diisi"}">${w ? w[0].toUpperCase() : i + 1}</button>`).join("")
+  $("#kombinasi").classList.toggle("lengkap", !d.meja.includes(null)); document.querySelectorAll("[data-isi]").forEach(b => b.disabled = !b.dataset.isi && !d.meja.some(Boolean))
+  $("#misi").innerHTML = d.pasangan.map((p, i) => `<li class="${i === d.ke ? "kini" : ""}"><button class="pasangan" id="ke${i}" aria-label="Mulai dari pasangan ${i + 1}: ${sebut(p)}"><b>${i < d.ke ? "✓" : i + 1}</b>${p.map(w => `<i class="${w}"></i>`).join("")}<span>${sebut(p)}<small>lalu ${sebut(p.map(w => d.lanjut[w]))}${i < d.ke ? ", selesai" : ""}</small></span></button>${i === d.ke ? BAY.filter(n => d.bay.includes(n)).map(langkah).join("") : ""}</li>`).join("")
+  $("#bola-" + d.bola).checked = $("#kanan-" + d.kanan).checked = true; $("#siaga").checked = d.siaga; $("#radio").hidden = $("#sistem").hidden = !d.asli; $("#bay-" + d.bay.length).checked = true; $("#serentak").textContent = d.bay.length > 2 ? "Tiga" : "Dua"; $("#tengah").hidden = d.bay.length < 3
+  $("#berikut").innerHTML = `${d.latihan ? "Latihan ini selalu mengambil payload yang sama" : "Sekarang"}<b>${d.arahan}</b>`; f && document.getElementById(f)?.focus()
+}
+
+function ganti(i, w) { const m = [...d.meja]; m[i] = w; d = {...d, meja: m}; kirim("atur", {meja: m}); tikus && !m.includes(null) && parent.focus() }
+function isi(w) { const i = w ? d.meja.indexOf(null) : d.meja.findLastIndex(Boolean); i < 0 || ganti(i, w) }          // warna untuk meja kosong pertama. null: kosongkan yang terakhir
+document.querySelectorAll("[data-isi]").forEach(b => b.onclick = () => isi(b.dataset.isi || null))
+$("#ronda").onclick = () => kirim("atur", {meja: Array(6).fill(null), ke: 0})
+$("#meja").onclick = e => { const i = e.target.id.slice(1); i && ganti(+i, {merah: "hijau", hijau: null, null: "merah"}[d.meja[i]]) }
+$("#misi").onclick = e => {
+  const id = e.target.closest("button")?.id, [n, k] = id?.split("-") ?? []; if (!id) return
+  kirim("atur", k ? {tahap: {[n]: +k === d.tahap[n] ? +k + 1 : +k}} : {ke: +id.slice(2)})
+}
+document.body.onchange = e => kirim("atur", {[e.target.name || e.target.id]: e.target.name === "bay" ? +e.target.value : e.target.name ? e.target.value : e.target.checked})
+addEventListener("pointerdown", () => tikus = true, true)
+addEventListener("click", e => tikus && !e.target.closest("#kombinasi") && parent.focus())          // selama kombinasinya belum lengkap tetap di sini, supaya M dan H langsung bisa diketik
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase(); if (e.ctrlKey || e.altKey || e.metaKey || !d) return
+  if (["m", "h", "backspace"].includes(k)) { e.preventDefault(); return e.repeat || isi({m: "merah", h: "hijau"}[k] ?? null) }
+  if (k !== "escape" && k !== "t" && !(k === " " && tikus)) return tikus = false
+  e.preventDefault(); e.repeat || parent.postMessage(k === "t" ? k : "escape", location.origin)          // T, Esc, dan Spasi selalu berarti ambil dan batal, juga selagi panel ini yang aktif
+}, true)
+kirim("oto"); setInterval(() => document.hidden || !document.body.offsetHeight || kirim("oto"), 1000)         // tinggi 0: panelnya sedang ditutup, misalnya selama terbang di simulator
+</script>
+</body>
+</html>

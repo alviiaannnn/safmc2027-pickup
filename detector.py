@@ -214,12 +214,12 @@ def latih(data, keluar, menit=20., awal=None, bs=16):
     stop.append(1); net.load_state_dict(ema); net.eval(); torch.save(net.state_dict(), keluar[:-5] + ".pt"); ekspor(net, keluar)
 
 
-def ekspor(net, keluar):
+def ekspor(net, keluar, h=H, w=W):
     import torch, torch.onnx
     try: import onnx                        # noqa: F401
     except ImportError:                     # paket onnx hanya dipakai PyTorch untuk fungsi tambahan yang tidak ada di jaringan ini
         from torch.onnx._internal import onnx_proto_utils as u; u._add_onnxscript_fn = lambda b, c: b
-    torch.onnx.export(net.to(memory_format=torch.contiguous_format), torch.zeros(1, 3, H, W), keluar, opset_version=11, input_names=["gambar"], output_names=["peta"], dynamo=False)
+    torch.onnx.export(net.to(memory_format=torch.contiguous_format), torch.zeros(1, 3, h, w), keluar, opset_version=11, input_names=["gambar"], output_names=["peta"], dynamo=False)
     print("tersimpan", keluar, f"{os.path.getsize(keluar)/1e6:.1f} MB")
 
 
